@@ -1,0 +1,3218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#ff9fc0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mist">
+<title>Mist</title>
+<style>
+:root{color-scheme:light only;}
+html{color-scheme:light;background:#ffe7f1;touch-action:pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{touch-action:pan-y;}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Microsoft Yahei",sans-serif;-webkit-tap-highlight-color:transparent;}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .card,.gender-card{background:rgba(255,255,255,.9);}
+}
+button{-webkit-appearance:none;appearance:none;outline:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;}
+button:focus,button:active,button:focus-visible{outline:none;}
+a,label,select,textarea,input{touch-action:manipulation;}
+body{background:linear-gradient(160deg,#ffe7f1,#fff2f9 45%,#f4edff);background-size:180% 180%;animation:bgShift 22s ease-in-out infinite alternate;min-height:100vh;padding:20px;color:#553344;overflow-x:hidden;position:relative;}
+@keyframes bgShift{from{background-position:0% 40%;}to{background-position:100% 60%;}}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background-image:radial-gradient(rgba(255,255,255,.9) 1.5px, transparent 1.5px),radial-gradient(rgba(255,150,195,.5) 1.5px, transparent 1.5px);
+  background-size:88px 88px,132px 132px;background-position:0 0,44px 58px;opacity:.32;animation:twinkle 7s ease-in-out infinite alternate;}
+@keyframes twinkle{from{opacity:.2;}to{opacity:.55;}}
+.heart-bg{position:fixed;pointer-events:none;z-index:-1;color:#ffb8d4;text-shadow:0 0 10px rgba(255,150,195,.55);animation:float 12s linear infinite;}
+@keyframes float{0%{transform:translateY(100vh) rotate(0deg);}100%{transform:translateY(-20vh) rotate(360deg);}}
+.container{max-width:420px;margin:0 auto;position:relative;z-index:1;}
+.header{display:flex;justify-content:center;align-items:center;position:relative;margin-bottom:16px;min-height:42px;}
+.header-title{font-size:26px;font-weight:800;letter-spacing:2px;background:linear-gradient(90deg,#ff5f96,#c084fc,#ff8fb8,#ff5f96);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;}
+@keyframes shine{to{background-position:200% center;}}
+.header-setting{position:absolute;right:0;}
+.header-setting .btn{width:42px;height:42px;padding:0;border-radius:50%;}
+
+/* 通用卡片 */
+.card{position:relative;background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.9);border-radius:26px;padding:20px;box-shadow:0 12px 32px rgba(255,130,180,.16),inset 0 1px 0 rgba(255,255,255,.95);margin-bottom:16px;animation:cardIn .55s cubic-bezier(.2,.8,.3,1) both;}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px) scale(.98);}to{opacity:1;transform:none;}}
+#page-game > .card:nth-child(2){animation-delay:.02s;}
+#page-game > .card:nth-child(3){animation-delay:.08s;}
+#page-game > .card:nth-child(4){animation-delay:.14s;}
+#page-game > .card:nth-child(5){animation-delay:.2s;}
+#page-game > .card:nth-child(6){animation-delay:.26s;}
+
+/* 按钮 */
+.btn{position:relative;border:none;border-radius:999px;padding:11px 16px;font-size:15px;cursor:pointer;background:linear-gradient(135deg,#ff9fc0,#ff6f9c);color:#fff;display:flex;align-items:center;gap:6px;justify-content:center;overflow:hidden;box-shadow:0 8px 18px rgba(255,110,160,.3);transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 22px rgba(255,110,160,.4);filter:brightness(1.03);}
+.btn:active{transform:scale(.96);}
+.btn::before{content:"";position:absolute;top:0;left:-70%;width:50%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .5s ease;}
+.btn:hover::before{left:130%;}
+.btn-blue{background:linear-gradient(135deg,#9ccbff,#6aa9ff);box-shadow:0 8px 18px rgba(105,160,250,.3);}
+.btn-outline{background:rgba(255,255,255,.85);color:#dd6699;border:1px solid #ffc9de;box-shadow:0 6px 14px rgba(255,140,185,.15);}
+.btn-outline:hover{background:#fff;box-shadow:0 10px 20px rgba(255,140,185,.26);}
+.btn-circle{width:108px;height:108px;border-radius:50%;margin:8px auto 0;padding:0;overflow:visible;background:linear-gradient(135deg,#ff9fc0,#ff5f96 55%,#c86bd8);box-shadow:0 14px 30px rgba(255,95,150,.45),inset 0 -5px 12px rgba(190,50,120,.28),inset 0 4px 10px rgba(255,255,255,.55);transition:transform .25s ease,box-shadow .25s ease;}
+.btn-circle:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 18px 36px rgba(255,95,150,.5),inset 0 -5px 12px rgba(190,50,120,.28),inset 0 4px 10px rgba(255,255,255,.55);}
+.btn-circle:active{transform:scale(.94);}
+.btn.btn-circle::before,.btn.btn-circle::after{content:"";position:absolute;inset:-9px;left:-9px;width:auto;height:auto;border-radius:50%;background:none;border:2px solid rgba(255,140,185,.55);transform:none;transition:none;pointer-events:none;}
+.btn.btn-circle::before{animation:halo 2.4s ease-out infinite;}
+.btn.btn-circle::after{border-color:rgba(190,130,255,.45);animation:halo 2.4s .9s ease-out infinite;}
+@keyframes halo{0%{transform:scale(.92);opacity:.85;}70%{opacity:.22;}100%{transform:scale(1.38);opacity:0;}}
+.dice-svg{display:block;width:48px;height:48px;filter:drop-shadow(0 5px 7px rgba(120,20,70,.32));animation:diceWobble 3.2s ease-in-out infinite;transform-origin:50% 60%;}
+#rollBtn:hover .dice-svg{animation-duration:1.4s;}
+@keyframes diceWobble{0%,100%{transform:rotate(-7deg) translateY(0);}50%{transform:rotate(7deg) translateY(-2px);}}
+
+.flex-between{display:flex;justify-content:space-between;align-items:center;}
+.title{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:bold;margin-bottom:12px;color:#c2558c;letter-spacing:.5px;}
+.title::before{content:"";width:4px;height:18px;border-radius:4px;background:linear-gradient(#ff7fb0,#c084fc);box-shadow:0 0 8px rgba(255,120,175,.55);}
+.avatar{width:56px;height:56px;border-radius:50%;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px;}
+
+/* 玩家栏 */
+.player-bar{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding-top:26px;}
+.player-info{display:flex;flex-direction:column;align-items:center;gap:8px;}
+#myAvatar{display:inline-flex;}
+#myAvatar svg{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff,#ffd3e4);box-shadow:0 6px 16px rgba(255,130,180,.3),0 0 0 4px rgba(255,255,255,.65);animation:breathe 3.6s ease-in-out infinite;}
+#myAvatar.av-boy svg{background:radial-gradient(circle at 32% 26%,#fff,#d2e4ff);box-shadow:0 6px 16px rgba(105,155,250,.3),0 0 0 4px rgba(255,255,255,.65);}
+.my-name{font-size:19px;font-weight:bold;color:#b3477f;line-height:1.2;letter-spacing:1px;}
+.my-sub{font-size:12px;color:#a9829a;margin-top:3px;}
+.btn-switch{position:absolute;top:14px;right:14px;padding:6px 11px;font-size:12px;gap:4px;border-radius:999px;}
+.btn-switch .icon{width:13px;height:13px;stroke-width:2.2;}
+
+/* 类型标签与题卡 */
+.type-text{margin:14px auto 4px;width:fit-content;padding:6px 16px;border-radius:999px;font-weight:bold;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:0 6px 16px rgba(255,130,180,.2);color:#c2558c;animation:popIn .3s cubic-bezier(.2,1.2,.3,1) both;}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none;}
+.dot-truth{background:#ff77aa;box-shadow:0 0 8px rgba(255,119,170,.8);}
+.dot-dare{background:#ff5566;box-shadow:0 0 8px rgba(255,85,102,.8);}
+.question-wrap{perspective:800px;margin:16px 0 6px;}
+.question-card{min-height:170px;position:relative;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,1.1,.35,1);}
+.question-card.flip{transform:rotateY(180deg);}
+.card-face{position:absolute;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:18px;font-size:17px;line-height:1.55;text-align:center;}
+.card-front{background:linear-gradient(140deg,#fff9fc,#fff0f8);color:#c58aa8;border:1.5px dashed #ffc2d9;letter-spacing:1px;animation:frontGlow 2.8s ease-in-out infinite;}
+@keyframes frontGlow{0%,100%{box-shadow:inset 0 0 0 rgba(255,150,195,0);}50%{box-shadow:inset 0 0 26px rgba(255,150,195,.18);}}
+.card-back{transform:rotateY(180deg);box-shadow:0 8px 22px rgba(255,120,170,.16);}
+.card-back.truth{background:linear-gradient(150deg,#fff0f7,#ffe0ee);color:#aa3366;border:1px solid #ffc9df;}
+.card-back.dare{background:linear-gradient(150deg,#fff0ef,#ffdcdc);color:#aa3333;border:1px solid #ffc2c2;}
+.action-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
+.action-row .btn{padding:11px 8px;font-size:14px;}
+.action-row .icon{width:15px;height:15px;stroke-width:2;flex:none;}
+.copy-row{display:flex;justify-content:center;margin-top:10px;}
+.btn-copy{padding:7px 14px;font-size:12px;gap:5px;border-radius:999px;}
+.btn-copy .icon{width:14px;height:14px;stroke-width:2;flex:none;}
+.btn-copy.copied{background:linear-gradient(135deg,#ff9fc0,#ff6f9c);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(255,110,160,.32);}
+
+/* 记录 */
+.log{max-height:190px;overflow-y:auto;padding:12px;background:rgba(255,248,252,.85);border:1px solid rgba(255,215,233,.7);border-radius:18px;}
+.log::-webkit-scrollbar,#listQ::-webkit-scrollbar{width:6px;}
+.log::-webkit-scrollbar-thumb,#listQ::-webkit-scrollbar-thumb{background:#ffc9de;border-radius:6px;}
+.log:empty::before{content:"还没有抽取记录，掷一次骰子开始今晚的游戏吧～";display:block;padding:14px 6px;text-align:center;font-size:12px;color:#c295ac;}
+.log-item{font-size:13px;line-height:1.55;padding:8px 10px;margin-bottom:6px;color:#775566;display:flex;gap:8px;align-items:flex-start;background:rgba(255,255,255,.8);border-radius:12px;box-shadow:0 2px 8px rgba(255,150,195,.12);animation:logIn .35s ease both;}
+.log-item:last-child{margin-bottom:0;}
+.log-item .dot{margin-top:4px;}
+@keyframes logIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+
+/* 表单 */
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #ffd0e4;border-radius:16px;margin:8px 0;font-size:15px;color:#6b415a;background:rgba(255,255,255,.88);outline:none;transition:border-color .2s,box-shadow .2s;}
+input:focus,select:focus,textarea:focus{border-color:#ff9fc0;box-shadow:0 0 0 4px rgba(255,150,195,.18);}
+textarea{resize:vertical;min-height:74px;}
+.rest-row{display:flex;gap:10px;margin-top:12px;}
+.rest-pill{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 8px;border-radius:14px;font-size:13px;color:#8a5a74;background:rgba(255,255,255,.75);border:1px solid rgba(255,220,236,.9);box-shadow:0 4px 12px rgba(255,150,195,.12);}
+.rest-pill b{font-size:15px;color:#c2558c;}
+
+/* 设置开关 */
+.switch-row{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;border-bottom:1px dashed rgba(255,200,225,.6);color:#7a4a63;}
+.switch-name{font-size:15px;font-weight:bold;color:#8a4d6b;}
+.switch-desc{font-size:12px;color:#b0859b;margin-top:2px;}
+.toggle{position:relative;display:inline-flex;flex:none;cursor:pointer;}
+.toggle input{position:absolute;opacity:0;width:0;height:0;margin:0;padding:0;border:none;box-shadow:none;}
+.toggle-track{display:block;width:48px;height:28px;border-radius:999px;background:#ffd9e8;box-shadow:inset 0 2px 5px rgba(200,80,130,.18);transition:background .25s ease;position:relative;}
+.toggle-track::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(190,70,120,.3);transition:transform .25s cubic-bezier(.3,1.3,.4,1);}
+.toggle input:checked + .toggle-track{background:linear-gradient(135deg,#ff9fc0,#ff5f96);}
+.toggle input:checked + .toggle-track::after{transform:translateX(20px);}
+
+/* 弹窗 */
+.hidden{display:none !important;}
+.modal-wrap{position:fixed;inset:0;background:rgba(85,40,65,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px;animation:fadeIn .2s ease both;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.modal{width:100%;max-width:340px;background:linear-gradient(160deg,#fff,#fff5fa);border:1px solid #fff;border-radius:24px;padding:24px;box-shadow:0 22px 50px rgba(180,60,120,.28);animation:popIn .3s cubic-bezier(.2,1.2,.3,1) both;}
+@keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.94);}to{opacity:1;transform:none;}}
+.app-version{margin-top:14px;text-align:center;font-size:11px;color:#c095ad;letter-spacing:.5px;}
+.tip-modal{text-align:center;}
+.tip-icon{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:#ff6f9c;background:radial-gradient(circle at 32% 26%,#fff,#ffe0ee);box-shadow:0 8px 20px rgba(255,130,180,.28),0 0 0 6px rgba(255,255,255,.5);animation:breathe 3s ease-in-out infinite;}
+.tip-text{font-size:15px;line-height:1.6;color:#7a465f;}
+.tip-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
+
+/* 题库管理 */
+.pool-selects{display:flex;gap:8px;}
+.pool-selects select{flex:1;min-width:0;}
+.pool-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+#listQ{display:flex;flex-wrap:wrap;gap:6px;max-height:210px;overflow-y:auto;margin-top:12px;padding-right:2px;}
+.tag{display:flex;align-items:center;gap:6px;max-width:100%;padding:6px 8px 6px 11px;border-radius:999px;font-size:12px;background:rgba(255,230,242,.9);color:#b4557f;border:1px solid rgba(255,200,225,.75);transition:transform .15s ease,box-shadow .15s ease;}
+.tag-lv{flex:none;border:none;border-radius:999px;padding:2px 7px;font-size:10px;font-weight:bold;color:#fff;cursor:pointer;font-family:inherit;background:#ffb3cf;transition:transform .15s ease,filter .15s ease;}
+.tag-lv:hover{transform:scale(1.1);filter:brightness(1.05);}
+.tag-lv.lv-1{background:#ffb98f;}
+.tag-lv.lv-2{background:#ffa8c8;}
+.tag-lv.lv-3{background:#ff6f9c;}
+.tag-lv.lv-4{background:#b46bd8;}
+
+/* 今晚尺度滑杆 */
+.scale-box{margin-top:14px;padding:14px 14px 12px;border-radius:18px;background:rgba(255,255,255,.72);border:1px solid rgba(255,220,236,.9);box-shadow:0 6px 16px rgba(255,150,195,.12);}
+.scale-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8a5a74;}
+.scale-value{font-weight:bold;color:#d4538a;font-size:13px;padding:2px 10px;border-radius:999px;background:rgba(255,225,239,.9);}
+input[type=range]#scaleSlider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:8px;border:none;padding:0;margin:14px 0 10px;border-radius:999px;background:linear-gradient(90deg,#ff6f9c var(--p,100%),#ffd9e8 var(--p,100%));box-shadow:none;cursor:pointer;outline:none;}
+#scaleSlider::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #ff6f9c;box-shadow:0 3px 10px rgba(255,110,160,.45);transition:transform .15s ease;}
+#scaleSlider::-webkit-slider-thumb:hover{transform:scale(1.15);}
+#scaleSlider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #ff6f9c;box-shadow:0 3px 10px rgba(255,110,160,.45);}
+#scaleSlider:focus{box-shadow:none;}
+.scale-labels{display:flex;justify-content:space-between;font-size:12px;color:#c095ad;}
+.scale-labels span{cursor:pointer;padding:2px 6px;border-radius:8px;transition:color .2s ease,transform .2s ease;user-select:none;}
+.scale-labels span.active{color:#d4538a;}
+.scale-labels span.current{font-weight:bold;transform:scale(1.12);}
+.scale-desc{margin-top:8px;font-size:12px;color:#b0859b;text-align:center;}
+.tag:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(255,140,185,.22);}
+.tag span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tag button{flex:none;border:none;background:#ffd0e2;color:#c2416f;width:18px;height:18px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;transition:transform .15s ease,background .15s ease;}
+.tag button:hover{background:#ff6f9c;color:#fff;transform:scale(1.12);}
+.pool-empty{width:100%;text-align:center;font-size:12px;color:#c295ac;padding:16px 0;}
+
+/* 游戏页氛围光 */
+.page-aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;}
+.page-aurora span{position:absolute;border-radius:50%;filter:blur(70px);opacity:.4;animation:drift 16s ease-in-out infinite alternate;}
+.page-aurora span:nth-child(1){width:240px;height:240px;background:#ffc2dc;top:-80px;left:-80px;}
+.page-aurora span:nth-child(2){width:280px;height:280px;background:#d8c8ff;bottom:-90px;right:-90px;animation-delay:-6s;}
+.page-aurora span:nth-child(3){width:200px;height:200px;background:#ffe0bd;top:45%;left:65%;animation-delay:-10s;}
+
+/* 性别选择页氛围 */
+body.gender-mode{animation:none;background:
+  radial-gradient(circle at 12% 8%, #ffd3e5 0%, transparent 42%),
+  radial-gradient(circle at 88% 14%, #dcc9ff 0%, transparent 44%),
+  radial-gradient(circle at 50% 104%, #ffc1d9 0%, transparent 52%),
+  linear-gradient(160deg,#ffe4ef,#fff2f9);}
+body.gender-mode::before{background-image:radial-gradient(rgba(255,255,255,.95) 1.5px, transparent 1.5px),radial-gradient(rgba(255,150,195,.6) 1.5px, transparent 1.5px);opacity:.5;animation:twinkle 6s ease-in-out infinite alternate;}
+body.gender-mode .header-title{opacity:0;}
+#page-gender{position:relative;min-height:calc(100vh - 96px);display:flex;flex-direction:column;justify-content:center;gap:30px;padding:10px 0 24px;}
+.gender-aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;}
+.gender-aurora span{position:absolute;border-radius:50%;filter:blur(64px);opacity:.55;animation:drift 14s ease-in-out infinite alternate;}
+.gender-aurora span:nth-child(1){width:260px;height:260px;background:#ffb1d3;top:-70px;left:-90px;}
+.gender-aurora span:nth-child(2){width:300px;height:300px;background:#d3bfff;bottom:-90px;right:-100px;animation-delay:-5s;}
+.gender-aurora span:nth-child(3){width:220px;height:220px;background:#ffd9b0;top:42%;left:62%;animation-delay:-9s;}
+@keyframes drift{from{transform:translate(0,0) scale(1);}to{transform:translate(34px,-26px) scale(1.14);}}
+.gender-hero{position:relative;z-index:1;text-align:center;animation:riseIn .7s ease both;}
+.gender-orb{width:78px;height:78px;margin:0 auto 18px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;
+  background:radial-gradient(circle at 34% 28%,#fff,rgba(255,255,255,.35));border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 12px 30px rgba(255,110,165,.32),0 0 0 10px rgba(255,255,255,.28);}
+.gender-orb::after{content:"";position:absolute;inset:-11px;border-radius:50%;border:1px dashed rgba(255,130,175,.55);animation:spin 18s linear infinite;}
+.gender-orb svg{width:38px;height:38px;stroke:#ff6f9c;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;animation:tilt 4s ease-in-out infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes tilt{0%,100%{transform:rotate(-8deg);}50%{transform:rotate(8deg);}}
+.gender-title{font-size:34px;line-height:1.3;color:#8a3a62;letter-spacing:1px;text-shadow:0 6px 22px rgba(255,140,185,.35);}
+.gender-title span{background:linear-gradient(90deg,#ff5f96,#c084fc,#ff8fb8,#ff5f96);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;}
+.gender-sub{margin-top:12px;font-size:13px;color:#a86b88;letter-spacing:.6px;}
+.gender-choices{position:relative;z-index:1;display:flex;gap:14px;animation:riseIn .7s .14s ease both;}
+.gender-card{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:22px 10px 18px;border:none;border-radius:28px;cursor:pointer;overflow:hidden;font-family:inherit;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 10px 28px rgba(255,130,180,.2),inset 0 1px 0 rgba(255,255,255,.95);
+  transition:transform .25s ease,box-shadow .25s ease;}
+.gender-card.girl{--c1:#ff7fb0;--c2:#ffd3e4;--r:255,120,170;--txt:#7a3a5c;}
+.gender-card.boy{--c1:#5f9df2;--c2:#d2e4ff;--r:105,155,250;--txt:#3f5480;}
+.gender-card::before{content:"";position:absolute;left:50%;top:-46%;width:150%;height:110%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle,var(--c2),transparent 68%);opacity:.85;transition:opacity .3s ease;}
+.gender-card::after{content:"";position:absolute;top:0;left:-70%;width:55%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-18deg);}
+.gender-card:hover{transform:translateY(-6px);box-shadow:0 18px 38px rgba(var(--r),.36),inset 0 1px 0 #fff;}
+.gender-card:hover::after{animation:sweep .9s ease;}
+.gender-card:active{transform:scale(.97);}
+@keyframes sweep{from{left:-70%;}to{left:135%;}}
+.gender-avatar{position:relative;z-index:1;width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:6px;
+  background:radial-gradient(circle at 32% 26%,#fff,var(--c2));
+  box-shadow:0 8px 22px rgba(var(--r),.35),0 0 0 6px rgba(255,255,255,.6);animation:breathe 3.6s ease-in-out infinite;}
+.gender-avatar svg{width:68px;height:68px;display:block;}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-4px) scale(1.04);}}
+.gender-name{position:relative;z-index:1;font-size:20px;font-weight:bold;color:var(--txt);letter-spacing:1px;}
+.gender-en{position:relative;z-index:1;font-size:10px;font-weight:bold;letter-spacing:3px;color:var(--c1);}
+.gender-tip{position:relative;z-index:1;font-size:12px;color:#a2748c;margin-top:1px;}
+.gender-foot{position:relative;z-index:1;text-align:center;font-size:12px;color:#b0859b;letter-spacing:.5px;animation:riseIn .7s .26s ease both;}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+
+/* 联机双人 */
+.online-entry-wrap{position:relative;z-index:1;text-align:center;animation:riseIn .7s .32s ease both;}
+.online-entry{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#c2558c;font-size:13px;font-weight:bold;font-family:inherit;cursor:pointer;box-shadow:0 8px 20px rgba(255,130,180,.22);transition:transform .2s ease,box-shadow .2s ease;}
+.online-entry:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(255,130,180,.32);}
+.online-entry .icon{width:16px;height:16px;}
+.online-tip{font-size:12px;line-height:1.65;color:#a2748c;margin-bottom:12px;}
+.field-label{display:block;font-size:12px;color:#a9668a;margin-top:12px;letter-spacing:.5px;}
+.gender-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+.gp-btn{border:1px solid rgba(255,205,228,.9);background:rgba(255,255,255,.78);color:#a9668a;border-radius:14px;padding:11px 8px;font-size:14px;font-family:inherit;cursor:pointer;transition:transform .2s ease,background .2s ease,color .2s ease,box-shadow .2s ease;}
+.gp-btn:hover{transform:translateY(-2px);color:#d4538a;}
+.gp-btn.active{background:linear-gradient(135deg,#ff9fc0,#ff6f9c);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(255,110,160,.32);}
+#onCode{text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:bold;}
+.online-divider{display:flex;align-items:center;gap:10px;margin:18px 0 4px;font-size:12px;color:#c095ad;}
+.online-divider::before,.online-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#ffc9de,transparent);}
+.online-status{min-height:18px;margin-top:10px;text-align:center;font-size:12px;color:#c2558c;line-height:1.5;}
+.online-wait-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:30px;padding-bottom:30px;}
+.online-wait-orb{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 34% 28%,#fff,rgba(255,255,255,.4));border:1px solid rgba(255,255,255,.95);box-shadow:0 12px 28px rgba(255,110,165,.28),0 0 0 10px rgba(255,255,255,.26);animation:breathe 3.2s ease-in-out infinite;}
+.online-wait-orb .icon{width:32px;height:32px;color:#ff6f9c;stroke-width:1.8;}
+.room-code{font-size:36px;font-weight:800;letter-spacing:8px;padding-left:8px;color:#c2558c;text-shadow:0 4px 16px rgba(255,140,185,.35);animation:roomPulse 2.4s ease-in-out infinite;}
+@keyframes roomPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+.online-players{display:flex;gap:8px;flex-wrap:wrap;padding-right:76px;}
+.op-chip{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.78);border:1px solid rgba(255,215,233,.85);font-size:12px;color:#8a5a74;transition:transform .25s ease,background .25s ease,color .25s ease,box-shadow .25s ease;}
+.op-chip.active{background:linear-gradient(135deg,#ff9fc0,#ff6f9c);color:#fff;border-color:transparent;box-shadow:0 8px 16px rgba(255,110,160,.3);transform:translateY(-1px);}
+.op-chip.offline{opacity:.5;}
+.op-chip .op-dot{width:8px;height:8px;border-radius:50%;background:#ffb3cf;flex:none;}
+.op-chip.active .op-dot{background:#fff;}
+.op-chip .op-sub{font-size:10px;opacity:.82;}
+.op-chip.me::after{content:"我";font-size:10px;padding:1px 5px;border-radius:999px;background:rgba(255,255,255,.35);}
+.turn-banner{margin-top:12px;text-align:center;font-size:13px;font-weight:bold;color:#c2558c;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.72);border:1px solid rgba(255,220,236,.9);line-height:1.5;}
+.turn-banner.mine{background:linear-gradient(135deg,rgba(255,159,192,.28),rgba(200,107,216,.22));}
+.turn-banner.offline{color:#a9829a;}
+.room-chip-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;color:#a2748c;}
+.room-chip b{color:#c2558c;letter-spacing:2px;font-size:13px;}
+.room-conn.on{color:#5cc98a;}
+.room-conn.off{color:#d4607f;}
+.btn-circle.waiting{filter:grayscale(.25);opacity:.72;}
+.op-chip .op-av{width:16px;height:16px;border-radius:50%;background:#ffb8d8;flex:none;}
+.op-chip.boy-av .op-av{background:#b8d8ff;}
+
+.shake{animation:shake .45s ease-in-out;}
+@keyframes shake{0%{transform:rotate(-10deg)}25%{transform:rotate(10deg)}50%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}100%{transform:rotate(0)}}
+.icon{width:18px;height:18px;stroke-width:2;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <div class="header">
+    <div class="header-title">Mist</div>
+    <div class="header-setting">
+      <button class="btn btn-outline" onclick="openSetting()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="page-gender">
+    <div class="gender-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="gender-hero">
+      <div class="gender-orb" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8.5" cy="8.5" r="1.2" fill="#ff6f9c" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="#ff6f9c" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="#ff6f9c" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="#ff6f9c" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="#ff6f9c" stroke="none"/></svg>
+      </div>
+      <h1 class="gender-title">今晚，<br><span>由骰子决定</span></h1>
+      <p class="gender-sub">选择你的身份，开启只属于你们的真心话大冒险</p>
+    </div>
+
+    <div class="gender-choices">
+      <button class="gender-card girl" type="button" onclick="selectGender('girl')">
+        <span class="gender-avatar">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="35" r="24" fill="#ffb8d8"/>
+            <circle cx="42" cy="33" r="3" fill="#333"/>
+            <circle cx="58" cy="33" r="3" fill="#333"/>
+            <path d="M44 43 Q50 48 56 43" stroke="#dd6688" stroke-width="2" fill="none"/>
+            <circle cx="36" cy="40" r="4" fill="#ffb8cc" opacity="0.7"/>
+            <circle cx="64" cy="40" r="4" fill="#ffb8cc" opacity="0.7"/>
+            <path d="M30 18 L40 25 M70 18 L60 25" stroke="#ff88bb" stroke-width="4"/>
+          </svg>
+        </span>
+        <span class="gender-name">女生</span>
+        <span class="gender-en">G I R L</span>
+        <span class="gender-tip">温柔 · 心动 · 撒娇</span>
+      </button>
+      <button class="gender-card boy" type="button" onclick="selectGender('boy')">
+        <span class="gender-avatar">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="35" r="24" fill="#b8d8ff"/>
+            <circle cx="42" cy="33" r="3" fill="#333"/>
+            <circle cx="58" cy="33" r="3" fill="#333"/>
+            <path d="M44 43 Q50 47 56 43" stroke="#5588dd" stroke-width="2" fill="none"/>
+            <circle cx="36" cy="40" r="4" fill="#b8d8ff" opacity="0.7"/>
+            <circle cx="64" cy="40" r="4" fill="#b8d8ff" opacity="0.7"/>
+          </svg>
+        </span>
+        <span class="gender-name">男生</span>
+        <span class="gender-en">B O Y</span>
+        <span class="gender-tip">克制 · 撩人 · 占有</span>
+      </button>
+    </div>
+
+    <p class="gender-foot">选择后直接进入游戏 · 随时可切换身份</p>
+    <div class="online-entry-wrap">
+      <button class="online-entry" type="button" onclick="openOnline()">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.8"/><path d="M15 20a5.5 5.5 0 0 1 6-4.4"/></svg>
+        联机双人玩
+      </button>
+    </div>
+  </div>
+
+  <div id="page-online" class="hidden">
+    <div class="page-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <div id="online-lobby">
+      <div class="card">
+        <div class="title">联机双人</div>
+        <p class="online-tip">创建房间后把 6 位房间码发给对方，两个人就能在各自手机上同步玩同一局，轮到谁就由谁抽题。</p>
+        <label class="field-label" for="onName">昵称（可选）</label>
+        <input id="onName" maxlength="12" placeholder="比如：小鹿" autocomplete="off">
+        <label class="field-label">我的性别</label>
+        <div class="gender-pick">
+          <button type="button" class="gp-btn active" id="onGenderGirl" onclick="pickOnlineGender('girl')">女生</button>
+          <button type="button" class="gp-btn" id="onGenderBoy" onclick="pickOnlineGender('boy')">男生</button>
+        </div>
+        <button class="btn" style="width:100%;margin-top:16px;" id="onCreateBtn" onclick="onlineCreate()">创建房间</button>
+        <div class="online-divider"><span>或加入对方的房间</span></div>
+        <input id="onCode" maxlength="6" placeholder="输入 6 位房间码" autocapitalize="characters" autocomplete="off">
+        <button class="btn btn-outline" style="width:100%;" id="onJoinBtn" onclick="onlineJoin()">加入房间</button>
+        <p class="online-status" id="onlineStatus"></p>
+        <button class="btn btn-outline" style="width:100%;margin-top:12px;" onclick="closeOnline()">返回单人游戏</button>
+      </div>
+    </div>
+
+    <div id="online-wait" class="hidden">
+      <div class="card online-wait-card">
+        <div class="online-wait-orb" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.8"/><path d="M15 20a5.5 5.5 0 0 1 6-4.4"/></svg>
+        </div>
+        <div class="title" style="justify-content:center;margin-bottom:0;">房间已创建</div>
+        <div class="room-code" id="waitCode">------</div>
+        <button class="btn btn-outline" type="button" onclick="copyRoomCode()" id="copyCodeBtn">复制房间码</button>
+        <p class="online-tip" style="margin-bottom:0;">把它发给对方，等 TA 输入房间码加入…</p>
+        <p class="online-status" id="waitStatus">已连接，等待对方加入</p>
+        <button class="btn btn-outline" type="button" onclick="leaveOnline()">关闭房间</button>
+      </div>
+    </div>
+
+    <div id="online-room" class="hidden">
+      <div class="card">
+        <div class="flex-between" style="align-items:flex-start;">
+          <div class="online-players" id="onPlayers"></div>
+          <button class="btn btn-outline btn-switch" type="button" onclick="leaveOnline()">退出</button>
+        </div>
+        <div class="turn-banner" id="onTurn"></div>
+        <div class="rest-row">
+          <span class="rest-pill"><span class="dot dot-truth"></span>真心话 <b id="oRestTruth">0</b></span>
+          <span class="rest-pill"><span class="dot dot-dare"></span>大冒险 <b id="oRestDare">0</b></span>
+        </div>
+        <div class="scale-box">
+          <div class="scale-head">
+            <span class="scale-title">今晚尺度</span>
+            <span class="scale-value" id="oScaleValue">极限</span>
+          </div>
+          <input type="range" id="oScaleSlider" min="1" max="4" step="1" value="4" oninput="onOnlineScaleInput(this.value)" aria-label="今晚尺度">
+          <div class="scale-labels">
+            <span data-lv="1" onclick="onlineSetScale(1)">轻度</span>
+            <span data-lv="2" onclick="onlineSetScale(2)">心动</span>
+            <span data-lv="3" onclick="onlineSetScale(3)">热辣</span>
+            <span data-lv="4" onclick="onlineSetScale(4)">极限</span>
+          </div>
+          <p class="scale-desc" id="oScaleDesc">羞耻调教、强烈支配</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="room-chip-row"><span class="room-chip">房间码 <b id="roomCodeInline">------</b></span><span class="room-conn" id="onlineConn">已连接</span></div>
+        <button class="btn btn-circle" id="oRollBtn" onclick="onlineRoll()" aria-label="掷骰子抽题">
+          <svg class="dice-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="dieFace2" x1="14" y1="8" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#ffffff"/>
+                <stop offset="0.55" stop-color="#fff4f9"/>
+                <stop offset="1" stop-color="#ffd9e8"/>
+              </linearGradient>
+              <linearGradient id="pipGrad2" x1="22" y1="18" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#ff5f96"/>
+                <stop offset="1" stop-color="#b46bd8"/>
+              </linearGradient>
+              <radialGradient id="dieGlow2" cx="0.3" cy="0.25" r="0.8">
+                <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+                <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="32" cy="57" rx="14" ry="2.8" fill="#7a1f4d" opacity="0.22"/>
+            <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieFace2)" stroke="#ffffff" stroke-width="2.4"/>
+            <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieGlow2)"/>
+            <rect x="16" y="13" width="32" height="32" rx="8.5" stroke="#ffc9de" stroke-width="1.4" opacity="0.9"/>
+            <circle cx="23.5" cy="20.5" r="3.1" fill="url(#pipGrad2)"/>
+            <circle cx="40.5" cy="20.5" r="3.1" fill="url(#pipGrad2)"/>
+            <circle cx="32" cy="29.5" r="3.1" fill="url(#pipGrad2)"/>
+            <circle cx="23.5" cy="38.5" r="3.1" fill="url(#pipGrad2)"/>
+            <circle cx="40.5" cy="38.5" r="3.1" fill="url(#pipGrad2)"/>
+            <path d="M20.5 13.5 C26 10.8 38 10.8 43.5 13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+            <path d="M53 10.5 l1.5 3.2 3.2 1.5 -3.2 1.5 -1.5 3.2 -1.5 -3.2 -3.2 -1.5 3.2 -1.5z" fill="#ffffff" opacity="0.92"/>
+            <path d="M9 44 l1.1 2.4 2.4 1.1 -2.4 1.1 -1.1 2.4 -1.1 -2.4 -2.4 -1.1 2.4 -1.1z" fill="#ffffff" opacity="0.7"/>
+          </svg>
+        </button>
+        <div class="type-text hidden" id="oTypeLabel">
+          <span class="dot" id="oTypeDot"></span>
+          <span id="oTypeText"></span>
+        </div>
+        <div class="question-wrap">
+          <div class="question-card" id="oQuestionCard">
+            <div class="card-face card-front" id="oCardFront">点击骰子开始抽题</div>
+            <div class="card-face card-back" id="oCardBack"></div>
+          </div>
+        </div>
+        <div class="copy-row">
+          <button class="btn btn-outline btn-copy hidden" type="button" id="oCopyBtn" onclick="onlineCopyQuestion()">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg>
+            <span id="oCopyBtnText">复制题目</span>
+          </button>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-outline" type="button" onclick="onlineSkip()">跳过</button>
+          <button class="btn btn-outline" type="button" onclick="onlineReroll()">重抽</button>
+          <button class="btn btn-outline" type="button" onclick="onlinePass()">轮到对方</button>
+          <button class="btn btn-outline" type="button" onclick="onlineResetGame()">清空记录</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="title">记录</div>
+        <div class="log" id="oLogBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-game" class="hidden">
+    <div class="page-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="card flex-between player-bar">
+      <div class="player-info">
+        <span id="myAvatar"></span>
+        <div>
+          <div id="myName" class="my-name"></div>
+          <div class="my-sub">今晚的骰子已就位</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-switch" onclick="backToGender()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        切换性别
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="title">题库进度</div>
+      <div class="rest-row">
+        <span class="rest-pill"><span class="dot dot-truth"></span>真心话 <b id="restTruth">0</b></span>
+        <span class="rest-pill"><span class="dot dot-dare"></span>大冒险 <b id="restDare">0</b></span>
+      </div>
+      <div class="scale-box">
+        <div class="scale-head">
+          <span class="scale-title">今晚尺度</span>
+          <span class="scale-value" id="scaleValue">极限</span>
+        </div>
+        <input type="range" id="scaleSlider" min="1" max="4" step="1" value="4" oninput="onScaleInput()" aria-label="今晚尺度">
+        <div class="scale-labels">
+          <span data-lv="1" onclick="setScale(1)">轻度</span>
+          <span data-lv="2" onclick="setScale(2)">心动</span>
+          <span data-lv="3" onclick="setScale(3)">热辣</span>
+          <span data-lv="4" onclick="setScale(4)">极限</span>
+        </div>
+        <p class="scale-desc" id="scaleDesc">羞耻调教、强烈支配</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="btn btn-circle" id="rollBtn" onclick="rollDice()" aria-label="掷骰子抽题">
+        <svg class="dice-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="dieFace" x1="14" y1="8" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset="0.55" stop-color="#fff4f9"/>
+              <stop offset="1" stop-color="#ffd9e8"/>
+            </linearGradient>
+            <linearGradient id="pipGrad" x1="22" y1="18" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ff5f96"/>
+              <stop offset="1" stop-color="#b46bd8"/>
+            </linearGradient>
+            <radialGradient id="dieGlow" cx="0.3" cy="0.25" r="0.8">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="32" cy="57" rx="14" ry="2.8" fill="#7a1f4d" opacity="0.22"/>
+          <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieFace)" stroke="#ffffff" stroke-width="2.4"/>
+          <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieGlow)"/>
+          <rect x="16" y="13" width="32" height="32" rx="8.5" stroke="#ffc9de" stroke-width="1.4" opacity="0.9"/>
+          <circle cx="23.5" cy="20.5" r="3.1" fill="url(#pipGrad)"/>
+          <circle cx="40.5" cy="20.5" r="3.1" fill="url(#pipGrad)"/>
+          <circle cx="32" cy="29.5" r="3.1" fill="url(#pipGrad)"/>
+          <circle cx="23.5" cy="38.5" r="3.1" fill="url(#pipGrad)"/>
+          <circle cx="40.5" cy="38.5" r="3.1" fill="url(#pipGrad)"/>
+          <path d="M20.5 13.5 C26 10.8 38 10.8 43.5 13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+          <path d="M53 10.5 l1.5 3.2 3.2 1.5 -3.2 1.5 -1.5 3.2 -1.5 -3.2 -3.2 -1.5 3.2 -1.5z" fill="#ffffff" opacity="0.92"/>
+          <path d="M9 44 l1.1 2.4 2.4 1.1 -2.4 1.1 -1.1 2.4 -1.1 -2.4 -2.4 -1.1 2.4 -1.1z" fill="#ffffff" opacity="0.7"/>
+        </svg>
+      </button>
+      <div class="type-text hidden" id="typeLabel">
+        <span class="dot" id="typeDot"></span>
+        <span id="typeText"></span>
+      </div>
+      <div class="question-wrap">
+        <div class="question-card" id="questionCard">
+          <div class="card-face card-front">点击骰子开始抽题</div>
+          <div class="card-face card-back" id="cardBack"></div>
+        </div>
+      </div>
+      <div class="copy-row">
+        <button class="btn btn-outline btn-copy hidden" type="button" id="copyBtn" onclick="copyQuestion()">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg>
+          <span id="copyBtnText">复制题目</span>
+        </button>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-outline" onclick="skipQuestion()">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7V5z"/><path d="M19 5v14"/></svg>
+          跳过
+        </button>
+        <button class="btn btn-outline" onclick="reRoll()">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
+          重抽
+        </button>
+        <button class="btn btn-outline" onclick="resetRound()">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8"/><path d="M4 3v5h5"/></svg>
+          重置本轮
+        </button>
+        <button class="btn btn-outline" onclick="resetGame()">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>
+          清空记录
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="title">记录</div>
+      <div class="log" id="logBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between" style="cursor:pointer;" onclick="togglePoolEditor()">
+        <div class="title" style="margin-bottom:0;">题库管理</div>
+        <button class="btn btn-outline" type="button" id="poolToggleBtn">展开</button>
+      </div>
+      <div id="poolEditor" class="hidden" style="margin-top:14px;">
+        <div class="pool-selects">
+          <select id="editTypeSel">
+            <option value="truth">真心话</option>
+            <option value="dare">大冒险</option>
+          </select>
+          <select id="editLevelSel" aria-label="题目强度">
+            <option value="1">轻度</option>
+            <option value="2" selected>心动</option>
+            <option value="3">热辣</option>
+            <option value="4">极限</option>
+          </select>
+        </div>
+        <textarea id="newQ" placeholder="输入题目"></textarea>
+        <div class="pool-actions">
+          <button class="btn" onclick="addQuestion()">添加</button>
+          <button class="btn btn-outline" onclick="exportPool()">导出题库</button>
+        </div>
+        <div id="listQ"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingModal" class="modal-wrap hidden">
+    <div class="modal">
+      <div class="title">设置</div>
+      <div class="switch-row">
+        <div><div class="switch-name">音效</div><div class="switch-desc">抽题时播放提示音</div></div>
+        <label class="toggle"><input type="checkbox" id="soundSwitch" onchange="saveSetting()"><span class="toggle-track"></span></label>
+      </div>
+      <div class="switch-row" style="border-bottom:none;">
+        <div><div class="switch-name">震动</div><div class="switch-desc">抽题时轻微震动反馈</div></div>
+        <label class="toggle"><input type="checkbox" id="vibSwitch" onchange="saveSetting()"><span class="toggle-track"></span></label>
+      </div>
+      <p class="app-version">Mist · 完整版 v2 · 统一题库</p>
+      <button class="btn" style="margin-top:14px;width:100%;" onclick="closeSetting()">关闭</button>
+    </div>
+  </div>
+
+  <div id="tipModal" class="modal-wrap hidden">
+    <div class="modal tip-modal">
+      <div class="tip-icon" aria-hidden="true">♡</div>
+      <div id="tipText" class="tip-text"></div>
+      <div class="tip-actions">
+        <button class="btn btn-outline" onclick="closeTip()">取消</button>
+        <button class="btn" id="tipOkBtn" onclick="closeTip()">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+const STORAGE_KEY = "loveDiceData";
+const VERSIONS = ["couple", "ambiguous", "hot", "punish"];
+const VERSION_LEVEL = { couple: 1, ambiguous: 2, hot: 3, punish: 4 };
+const LEVELS = [
+  { id: 1, name: "轻度", desc: "甜腻日常、试探心动" },
+  { id: 2, name: "心动", desc: "暧昧幻想、第一次的期待" },
+  { id: 3, name: "热辣", desc: "直白热烈、节奏更快" },
+  { id: 4, name: "极限", desc: "羞耻调教、强烈支配" }
+];
+const RAW_POOL = {
+    girl: {
+      couple: {
+        truth: ["你最喜欢我身体的哪个部位？",
+        "你第一次对我产生性冲动是什么时候？",
+        "你最想用什么姿势抱我？",
+        "你喜欢我主动一点还是乖乖被你弄？",
+        "你幻想过在什么奇怪的地方做？",
+        "你觉得我叫床好听吗？","你最想亲我哪里？",
+        "你喜欢我穿什么样子的内衣？",
+        "你有没有偷偷想过把我压在身下？",
+        "你最想听我用什么语气求你？",
+        "你喜欢前戏久一点还是直接进入？",
+        "你觉得我哪里最敏感？",
+        "你有没有幻想过我穿着制服被你弄？",
+        "你最想在我耳边说什么下流的话？",
+        "你喜欢我夹紧的时候还是放松的时候？", 
+        "你想不想看我自慰给你看？",
+        "你最想让我用嘴帮你做什么？",
+        "你喜欢白天做还是晚上做？",
+        "你有没有想过边做边拍视频？",
+        "你最想在我身上留下什么痕迹？",
+        "你喜欢我高潮时的表情吗？",
+        "你想不想让我穿着丝袜被你进入？",
+        "你最喜欢我哪个姿势？",
+        "你有没有幻想过我跪着给你口？",
+        "你喜欢我湿的时候还是干一点被你强行进入？",
+        "你最想听我说什么骚话？",
+        "你想不想一边摸我一边让我承认我有多骚？",
+        "你喜欢后入的时候抓我的头发吗？",
+        "你有没有想过在浴室里做？",
+"你最想让我穿什么被你操？",
+"你喜欢我主动坐上去动吗？",
+"你想不想把我绑起来慢慢玩？",
+"你最喜欢我胸部还是下面？",
+"你有没有幻想过我含着你说话？",
+"你喜欢我被干到哭出来的样子吗？",
+"你最想在我体内射几次？",
+"你想不想让我用腿夹着你？",
+"你喜欢我叫你什么称呼比较有感觉？",
+"你有没有想过边看黄片边做？",
+"你最想让我做什么服务你？"],
+        dare: ["用最骚的语气说一句「我想要你」",
+"发一张你现在胸部的照片（可遮挡）",
+"对着屏幕慢慢舔嘴唇",
+"用语音说一句你想被怎么操",
+"比一个最色情的姿势拍照发过来",
+"说三句你最想听的骚话",
+"录一段假装高潮的语音",
+"发一张你内衣的照片",
+"用娇喘的语气叫我名字",
+"描述你现在下面有多湿",
+"对着镜头慢慢脱一件衣服",
+"说一句「求你干我」",
+"发一张你腿张开的照片（可穿裤子）",
+"用最下贱的语气求我操你",
+"模仿被后入时的叫声",
+"发一张你刚洗完澡的样子",
+"说你最想被我内射的感觉",
+"录一句「我是你的肉便器」",
+"比心的同时说「想被你操哭」",
+"发一张你现在的表情（尽量色气）",
+"用舌头在嘴唇上慢慢转一圈",
+"说你幻想被我怎么玩",
+"发一张你丝袜或美腿的照片",
+"用撒娇又骚的语气说「我好想被你填满」",
+"描述你第一次高潮的感觉",
+"对着屏幕做五个深呼吸假装被进入",
+"说一句你最羞耻但最想被说的话",
+"发一张你锁骨或脖子的特写",
+"用很软的声音说「再深一点」",
+"录一段假装被摸到敏感点的反应",
+"说你最想被我怎么惩罚",
+"发一张你现在的私密部位照片（可遮）",
+"用最骚的语气读「我想被你操到腿软」",
+"比一个被压在身下的姿势",
+"说你现在有多想被我进入",
+"发一张你刚自慰完的样子（可暗示）",
+"用娇喘声说「我要去了」",
+"描述你最想被我射在哪里",
+"对着镜头慢慢摸自己的身体",
+"说一句「我只属于你，随便你怎么用」"]
+      },
+      hot: {
+        truth: ["你最想被我用什么姿势干到高潮？",
+"你幻想过被我内射后夹着精液出门吗？",
+"你喜欢被我边干边扇屁股吗？",
+"你最敏感的地方被碰到会有什么反应？",
+"你有没有想过被我用玩具玩到求饶？",
+"你喜欢被我按着头深喉吗？",
+"你最想在公共场合被我偷偷摸到哪里？",
+"你幻想过被我一边干一边录视频吗？",
+"你喜欢被我用手指玩到喷吗？",
+"你最想被我在哪个房间操？",
+"你有没有想过被我绑起来强制高潮？",
+"你喜欢被我咬乳头的感觉吗？",
+"你最想听我边干边说什么脏话？",
+"你幻想过被我用精液涂满身体吗？",
+"你喜欢被后入时被抓着头发往里顶吗？",
+"你最想被我干到哭着说不要了？",
+"你有没有想过被我用跳蛋遥控出门？",
+"你喜欢被我边亲边摸下面吗？",
+"你最想被我射在脸上还是嘴里？",
+"你幻想过被我用皮带抽吗？",
+"你喜欢被我用舌头舔到发抖吗？",
+"你最想被我按在镜子前看自己被操的样子？",
+"你有没有想过被我用多根手指一起进入？",
+"你喜欢被我叫骚货的感觉吗？",
+"你最想被我干到失禁吗？",
+"你幻想过被我用脚踩着玩吗？",
+"你喜欢被我一边干一边掐脖子吗？",
+"你最想被我在高潮时用力顶进去吗？",
+"你有没有想过被我用冰块在敏感处滑动？",
+"你喜欢被我用丝袜蒙眼后随便玩吗？",
+"你最想被我边打屁股边进入吗？",
+"你幻想过被我用精液当润滑吗？",
+"你喜欢被我强迫说出自己有多骚吗？",
+"你最想被我干到声音都哑了？",
+"你有没有想过被我用遥控玩具在外面玩？",
+"你喜欢被我用牙齿轻咬阴唇吗？",
+"你最想被我按在墙上从后面进入？",
+"你幻想过被我用两根一起玩吗？",
+"你喜欢被我边干边让你自己掰开吗？",
+"你最想被我射到最深处然后堵住？"],
+        dare: ["用最浪的语气说「求你内射我」",
+"发一张你下面湿透的照片（可暗示）",
+"录一段假装被深喉的干呕声",
+"对着镜头把手指放进嘴里模拟口交",
+"说十句你最想被说的下流话",
+"发一张你刚被「玩」完的表情",
+"用娇喘声完整读「我想被你操烂」",
+"比一个被后入时抬屁股的姿势",
+"录一段假装高潮时的叫声（至少10秒）",
+"发一张你乳头被捏红的照片",
+"用最下贱的语气说「我是你的精液便器」",
+"描述你现在有多想被填满",
+"对着屏幕做抽插的动作并配声音",
+"发一张你用手指分开自己的照片（可穿）",
+"用软软的声音说「再深一点……顶到了」",
+"录一段假装被扇逼的反应",
+"说你最想被我怎么强制使用",
+"发一张你腿间有水光的照片",
+"用最骚的语气求我「射给我」",
+"比一个被按着头口交的姿势",
+"录一段假装被内射后夹着的感觉",
+"发一张你现在最色情的自拍",
+"用娇喘说「我要被你干坏了」",
+"描述你被我射在嘴里的感觉",
+"对着镜头慢慢把衣服往上撩",
+"说一句「请把我当飞机杯用」",
+"录一段假装被玩具玩到哭的声音",
+"发一张你屁股被拍红的照片（可假）",
+"用最浪的声音叫「老公……好爽」",
+"比一个被抱起来干的姿势",
+"说你现在下面有多空虚",
+"发一张你刚自慰到高潮的样子",
+"用软声说「求你不要停」",
+"录一段假装被掐着脖子干的呼吸声",
+"描述你最想被我射在哪个地方",
+"对着镜头做五个模拟被进入的动作",
+"说「我愿意被你玩到坏掉」",
+"发一张你丝袜被撕破的样子（可假）",
+"用最下贱的语气承认自己有多骚",
+"录一段假装被连续高潮的叫声"]
+      },
+      punish: {
+        truth: ["老实说你有没有偷偷想过被别人操？",
+"你最近有没有对着别人的照片自慰？",
+"你觉得自己最下贱的一次幻想是什么？",
+"你有没有隐瞒过自己被别人弄湿的事？",
+"你最怕我发现你的哪个性癖？",
+"你有没有偷偷保存过别人的裸照？",
+"你幻想过被我强迫和别人做吗？",
+"你有没有在公共场合因为想我而湿了？",
+"你最想被我用什么惩罚方式？",
+"你有没有偷偷用过比我更大的玩具？",
+"你觉得自己被操的时候像什么？",
+"你有没有对别人发过色情消息？",
+"你最羞耻的性经历是什么？",
+"你有没有幻想过被我戴绿帽？",
+"你觉得自己是不是天生就很骚？",
+"你有没有在和我视频时偷偷自慰？",
+"你最想被我怎么羞辱？",
+"你有没有保留前任的色情照片？",
+"你幻想过被我卖给别人玩吗？",
+"你有没有在公司或学校湿过？",
+"你觉得自己被内射后应该说什么？",
+"你有没有偷偷学过更下流的技巧？",
+"你最想被我用什么脏话称呼？",
+"你有没有对别人发过自己的私密照？",
+"你幻想过被我一边打一边操吗？",
+"你有没有在洗澡时用花洒高潮过？",
+"你觉得自己被干到失禁会是什么感觉？",
+"你有没有隐瞒过自己的真实高潮次数？",
+"你最想被我强迫做什么？",
+"你有没有幻想过被两个人一起玩？",
+"你觉得自己是不是欠操？",
+"你有没有在外面因为想被操而夹腿？",
+"你最羞耻但最兴奋的一次是什么？",
+"你有没有偷偷买过很过分的玩具？",
+"你幻想过被我用精液洗脸吗？",
+"你有没有在和我聊天时湿到要换内裤？",
+"你觉得自己被调教成什么样最合适？",
+"你有没有对别人说过你有多骚？",
+"你最想被我公开羞辱的方式是什么？",
+"你有没有幻想过被我完全控制所有性生活？"],
+        dare: ["用最下贱的语气说「我是公用肉便器」",
+"发一张你现在最羞耻的姿势照片",
+"录一段承认自己有多骚的语音（至少20秒）",
+"对着镜头把手指伸进嘴里说「想吃精」",
+"说十句你愿意被怎么惩罚",
+"发一张你刚被「惩罚」后的表情",
+"用哭腔说「求你再操我一次」",
+"比一个被绑起来的姿势拍照",
+"录一段假装被打屁股的叫声",
+"发一张你下面写着「只给主人用」的照片（可假）",
+"用最软的声音说「我愿意被你随便玩」",
+"描述你被我玩坏后的样子",
+"对着屏幕做被强制的动作并配音",
+"发一张你被扇过的脸颊照片",
+"用下贱语气说「请把我当马桶用」",
+"录一段假装被连续内射的感觉",
+"说你最想被我怎么公开羞辱",
+"发一张你现在腿间的水渍照片",
+"用哭喘声说「我错了……还想要」",
+"比一个被踩着的姿势",
+"录一段假装被深喉到眼泪的声音",
+"发一张你刚自慰到哭的样子",
+"用最浪的声音承认「我就是欠操」",
+"描述你被我卖给别人后的幻想",
+"对着镜头慢慢把内裤拉到一边",
+"说「请把我调教成最下贱的样子」",
+"录一段假装被玩具玩到失禁的声音",
+"发一张你屁股上有手印的照片",
+"用软声说「求你不要放过我」",
+"比一个被按在地上的姿势",
+"说你现在有多想被惩罚",
+"发一张你刚高潮到腿软的样子",
+"用哭腔说「我会乖乖当肉便器」",
+"录一段假装被掐着脖子强制的声音",
+"描述你最想被我怎么彻底玩坏",
+"对着镜头做被内射后夹紧的动作",
+"说「我愿意被你用到报废」",
+"发一张你丝袜被弄脏的样子",
+"用最下贱的语气求我「再操一次」",
+"录一段假装被彻底调教后的服从宣言"]
+      },
+      ambiguous: {
+        truth: ["你第一次想上我是什么时候？",
+"你最想第一次进入我的时候用什么姿势？",
+"你幻想过把我按在墙上直接扯开衣服吗？",
+"你想不想第一次就内射我？",
+"你最想听我第一次被你进入时说什么？",
+"你幻想过我穿着衣服被你从后面干吗？",
+"你想不想第一次就把我干到哭？",
+"你最想先碰我哪里？",
+"你幻想过我跪着给你口到你射在我嘴里吗？",
+"你想不想第一次就让我夹着你的精液回家？",
+"你最想在第一次的时候对我说什么脏话？",
+"你幻想过把我绑起来再破处吗？",
+"你想不想第一次就边干边扇我屁股？",
+"你最想看我第一次被你进入时的表情？",
+"你幻想过在我还没准备好的时候强行进去吗？",
+"你想不想第一次就把我干到腿软站不起来？",
+"你最想用手指先把我玩到什么程度再进去？",
+"你幻想过我穿着丝袜被你撕开后进入吗？",
+"你想不想第一次就射在我脸上？",
+"你最想听我第一次高潮时叫什么？",
+"你幻想过把我按在镜子前让我看自己被你操吗？",
+"你想不想第一次就让我深喉？",
+"你最想第一次在什么地方做？",
+"你幻想过边亲我边把我手指插进去吗？",
+"你想不想第一次就用后入把我干到求饶？",
+"你最想我第一次被你进入时穿什么？",
+"你幻想过把精液涂在我还没被碰过的身体上吗？",
+"你想不想第一次就掐着我的脖子干？",
+"你最想第一次射在我体内还是体外？",
+"你幻想过我主动坐上去自己动着把你吃进去吗？",
+"你想不想第一次就把我玩到喷？",
+"你最想听我说「求你进来」是什么语气？",
+"你幻想过在车里第一次做吗？",
+"你想不想第一次就边干边让我自己掰开？",
+"你最想第一次摸到我湿透时说什么？",
+"你幻想过用舌头先把我舔开再进去吗？",
+"你想不想第一次就内射后继续干？",
+"你最想我第一次被你操时叫你什么？",
+"你幻想过把我压在身下强制我看着你吗？",
+"你想不想第一次就用玩具和自己一起玩我？",
+"你最想第一次射完后让我做什么？",
+"你幻想过我含着你的东西跟你说话吗？",
+"你想不想第一次就把我干到声音都哑了？",
+"你最想第一次在我身上留下什么痕迹？",
+"你幻想过边打桩边问我爽不爽吗？",
+"你想不想第一次就让我夹紧到你射不出来？",
+"你最想第一次结束后怎么清理我？",
+"你幻想过我穿着制服被你从桌子上干吗？",
+"你想不想第一次就射在我最深处然后堵住？",
+"你最想第一次把我弄哭后怎么安慰我？",
+"你想不想第一次就把我的腿架在你肩膀上？",
+"你幻想过我还没完全湿就强行挤进去吗？",
+"你最想第一次听到我娇喘时做什么反应？",
+"你想不想第一次就让我用胸夹着你？",
+"你幻想过把我按在窗边从后面进入吗？",
+"你最想第一次射在我哪里最有占有欲？",
+"你想不想第一次就边干边录下我的叫声？",
+"你幻想过我主动把你的手放在我下面吗？",
+"你最想第一次用多大力气顶我？",
+"你想不想第一次就让我含着你到你受不了？",
+"你幻想过把我抱起来边走边干吗？",
+"你最想第一次看到我眼神失焦的样子吗？",
+"你想不想第一次就用两根手指把我扩开？",
+"你幻想过我穿着高跟鞋被你按着干吗？",
+"你最想第一次听到我说「好深」时怎么回应？",
+"你想不想第一次就内射到我小腹都鼓起来？",
+"你幻想过把我的手反剪在背后再进入吗？",
+"你最想第一次用什么速度开始抽插？",
+"你想不想第一次就让我自己把腿分到最开？",
+"你幻想过我哭着求你慢一点你却更快吗？",
+"你最想第一次射完后让我用舌头清理你？",
+"你想不想第一次就边干边亲我的泪？",
+"你幻想过把冰的东西先放进我身体再进去吗？",
+"你最想第一次听到我失声尖叫是什么感觉？",
+"你想不想第一次就用枕头垫高我的腰？",
+"你幻想过我主动求你射在最里面吗？",
+"你最想第一次用牙齿咬我哪里？",
+"你想不想第一次就让我当着你的面自己摸？",
+"你幻想过把我按在洗手台上从后面干吗？",
+"你最想第一次看到我潮吹是什么反应？",
+"你想不想第一次就连续射两次都不拔出来？",
+"你幻想过我用嘴帮你硬起来再坐上去吗？",
+"你最想第一次听到我叫「好涨」时怎么动？",
+"你想不想第一次就用丝带绑住我的手腕？",
+"你幻想过把我腿分开用舌头先弄到喷再进入吗？",
+"你最想第一次射在我嘴里后让我吞下去吗？",
+"你想不想第一次就边干边扇我的胸？",
+"你幻想过我穿着你的衣服被你掀起来干吗？",
+"你最想第一次用多大力气抓我的腰？",
+"你想不想第一次就让我自己把你吃到底？",
+"你幻想过把我按在门上快速抽插吗？",
+"你最想第一次听到我说「要坏了」时怎么回应？",
+"你想不想第一次就用精液在我身上写字？",
+"你幻想过我主动把屁股翘给你看吗？",
+"你最想第一次用什么姿势让我高潮最快？",
+"你想不想第一次就边干边问我是谁的？",
+"你幻想过把我眼睛蒙上再随便进入吗？",
+"你最想第一次射完后让我保持被进入的姿势多久？",
+"你想不想第一次就用跳蛋先把我玩到受不了再进去？",
+"你幻想过我哭着说太深了你却更用力吗？",
+"你最想第一次看到我被你干到失神的表情？",
+"你想不想第一次就内射后用手指把精液推进去？",
+"你幻想过把我抱在怀里从下往上顶吗？",
+"你最想第一次听到我求你射给我是什么感觉？"],
+        dare: ["用最色的语气描述你想怎么第一次进入我",
+"发语音说你想把我按在哪里第一次做",
+"对着镜头比一个你想第一次用的姿势",
+"用低沉的声音说「我想破你的处」",
+"录一段你幻想第一次干我时的喘息",
+"说五句你想在第一次时对我说的脏话",
+"发一张你现在因为想我而硬的暗示照片",
+"用最想要的语气说「我想射在你里面」",
+"描述你想怎么用手指先打开我",
+"对着屏幕做你想第一次抽插的动作",
+"录一句「我想听你第一次被我进入时的叫声」",
+"说你最想第一次射在我哪个地方",
+"用色气的声音读「我想把你干到合不拢」",
+"发一张你幻想撕开我衣服的手势照片",
+"描述你想第一次怎么让我高潮",
+"对着镜头慢慢说「跪下来，我想用你的嘴」",
+"录一段假装第一次把我干到哭的声音",
+"说你想第一次在我身上留下什么",
+"用最饥渴的语气说「我想现在就进去」",
+"比一个你想把我压在身下的姿势",
+"发语音详细说你想怎么第一次后入我",
+"描述你幻想我第一次被你内射后的样子",
+"对着屏幕做五个你想用的深顶动作",
+"用低喘说「我想看你第一次夹紧我的样子」",
+"说你最想第一次让我穿什么被你操",
+"录一句「我想把精液灌满你」",
+"发一张你现在最想碰我的表情",
+"用最色的语气说「我想听你求我进来」",
+"描述你想第一次怎么玩我的胸",
+"对着镜头比出你想抓我头发的动作",
+"录一段你幻想第一次射在我嘴里的满足声",
+"说你想第一次把我干到什么程度才停",
+"用软又色的声音说「我想把你操哭」",
+"发一张你准备「使用」我的手的特写",
+"描述你想第一次怎么让我自己坐上来",
+"对着屏幕慢慢说「把腿张开，我想进去」",
+"录一句「我想第一次就让你记住我的形状」",
+"说你最想第一次在什么时间做什么",
+"用最想要的语气承认「我已经想上你很久了」",
+"比一个你想从后面抱着我进入的姿势",
+"发语音说你想第一次怎么羞辱我",
+"描述你幻想我第一次被你玩到喷的样子",
+"对着镜头做你想掐我脖子的动作",
+"用低沉声音说「我想把你当成飞机杯」",
+"录一段假装第一次连续干我的喘息",
+"说你想第一次射完后让我用什么清理",
+"用最色的语气说「我想看你含着我的精液」",
+"发一张你现在最硬的暗示",
+"描述你想第一次怎么把我调教成只属于你",
+"对着屏幕说完「我想现在就破处你」并保持对视三秒",
+"用最色的语气完整描述你想第一次怎么把我打开",
+"发语音说你想第一次射在我身体里的感觉",
+"对着镜头做你想第一次抓着我腰猛顶的动作",
+"用低沉声音说「我想听你第一次被填满的叫声」",
+"录一段你幻想第一次把我干到哭的喘息",
+"说八句你想在第一次时强迫我说的话",
+"发一张你现在最想进入我的表情",
+"用饥渴语气说「我想把你操到第二天走不了路」",
+"描述你想第一次怎么用舌头把我弄湿",
+"对着屏幕慢慢做你想第一次深喉我的动作",
+"录一句「我想看你第一次含着我精液的样子」",
+"说你最想第一次用什么道具辅助",
+"用最色的声音读「我想把你干到失禁」",
+"发一张你幻想把我腿架起来的手势",
+"描述你想第一次怎么让我自己求你射",
+"对着镜头说「把屁股抬高，我想从后面进去」",
+"录一段假装第一次连续内射我的声音",
+"说你想第一次在我身上留下多少痕迹",
+"用最想要的语气说「我想现在就让你记住我」",
+"比一个你想把我抱起来干的姿势",
+"发语音详细描述你想第一次怎么玩我的敏感点",
+"描述你幻想我第一次被你干到喷水的样子",
+"对着屏幕做你想第一次边干边扇我的动作",
+"用低喘说「我想听你说『好深……要坏了』」",
+"说你最想第一次让我用什么姿势高潮",
+"录一句「我想把精液射到你最深处」",
+"发一张你现在因为想我而忍得很辛苦的样子",
+"用最色的语气说「我想看你第一次被我操哭」",
+"描述你想第一次怎么用手指把我扩到能轻松进去",
+"对着镜头比出你想把我按在墙上的动作",
+"录一段你幻想第一次射在我脸上的满足声",
+"说你想第一次把我干到什么程度才肯停",
+"用软又色的声音说「我想让你夹着我的东西睡觉」",
+"发一张你准备第一次进入我时的手",
+"描述你想第一次怎么让我主动把你吃到底",
+"对着屏幕慢慢说「自己把腿分开，我想看清楚」",
+"录一句「我想第一次就让你变成只属于我的形状」",
+"说你最想第一次在什么场景下突然进入我",
+"用最饥渴的语气承认「我每天都在想怎么操你」",
+"比一个你想从后面紧紧抱着我进入的姿势",
+"发语音说你想第一次怎么一边干一边骂我",
+"描述你幻想我第一次被你内射后夹着精液的样子",
+"对着镜头做你想第一次掐着我下巴让我看着你的动作",
+"用低沉声音说「我想把你当成专用的肉便器」",
+"录一段假装第一次把我干到声音都哑的喘息",
+"说你想第一次射完后让我用身体的哪个部位清理",
+"用最色的语气说「我想看你含着我的东西跟我说话」",
+"发一张你现在最想立刻进入我的表情特写",
+"描述你想第一次怎么一步步把我调教成最听话的样子",
+"对着屏幕说完「我想现在就进去，把你填满」并保持三秒对视"]
+      }
+    },
+    boy: {
+      couple: {
+        truth: ["你最喜欢我身体的哪个部位？",
+"你第一次对我产生性冲动是什么时候？",
+"你最想用什么姿势干我？",
+"你喜欢我主动一点还是乖乖被你弄？",
+"你幻想过在什么奇怪的地方做？",
+"你觉得我叫床好听吗？",
+"你最想亲我哪里？",
+"你喜欢我穿什么样子的内衣？",
+"你有没有偷偷想过把我压在身下？",
+"你最想听我用什么语气求你？",
+"你喜欢前戏久一点还是直接进入？",
+"你觉得我哪里最敏感？",
+"你有没有幻想过我穿着制服被你弄？",
+"你最想在我耳边说什么下流的话？",
+"你喜欢我夹紧的时候还是放松的时候？",
+"你想不想看我自慰给你看？",
+"你最想让我用嘴帮你做什么？",
+"你喜欢白天做还是晚上做？",
+"你有没有想过边做边拍视频？",
+"你最想在我身上留下什么痕迹？",
+"你喜欢我高潮时的表情吗？",
+"你想不想让我穿着丝袜被你进入？",
+"你最喜欢我哪个姿势？",
+"你有没有幻想过我跪着给你口？",
+"你喜欢我湿的时候还是干一点被你强行进入？",
+"你最想听我说什么骚话？",
+"你想不想一边摸我一边让我承认我有多骚？",
+"你喜欢后入的时候抓我的头发吗？",
+"你有没有想过在浴室里做？",
+"你最想让我穿什么被你操？",
+"你喜欢我主动坐上去动吗？",
+"你想不想把我绑起来慢慢玩？",
+"你最喜欢我胸部还是下面？",
+"你有没有幻想过我含着你说话？",
+"你喜欢我被干到哭出来的样子吗？",
+"你最想在我体内射几次？",
+"你想不想让我用腿夹着你？",
+"你喜欢我叫你什么称呼比较有感觉？",
+"你有没有想过边看黄片边做？",
+"你最想让我做什么服务你？"],
+        dare: ["用最骚的语气说一句「我想要你」",
+"发一张你现在的照片（尽量色气）",
+"对着屏幕慢慢舔嘴唇",
+"用语音说一句你想怎么干我",
+"比一个最色情的姿势拍照发过来",
+"说三句你最想听的骚话",
+"录一段假装在干我的喘息",
+"发一张你现在的下半身照片（可遮）",
+"用低沉的语气叫我名字",
+"描述你现在有多硬",
+"对着镜头慢慢脱一件衣服",
+"说一句「我想把你操哭」",
+"发一张你手的特写",
+"用最霸道的语气说「跪下来」",
+"模仿后入时的动作和声音",
+"发一张你刚洗完澡的样子",
+"说你最想射在我哪里",
+"录一句「你是我的专属飞机杯」",
+"比心的同时说「想把你干到合不拢」",
+"发一张你现在的表情（尽量色气）",
+"用舌头在嘴唇上慢慢转一圈",
+"说你幻想怎么玩我",
+"发一张你肌肉或腹肌的照片",
+"用低沉又色的语气说「我要进去了」",
+"描述你第一次射在我里面的感觉",
+"对着屏幕做抽插的动作",
+"说一句你最想对我说的脏话",
+"发一张你脖子或锁骨的特写",
+"用很欲的声音说「夹紧点」",
+"录一段假装把我按住的喘息",
+"说你最想怎么惩罚我",
+"发一张你现在的私密部位照片（可遮）",
+"用最色的语气读「我想把你操到腿软」",
+"比一个把我压在身下的姿势",
+"说你现在有多想进入我",
+"发一张你刚发泄完的样子",
+"用低喘声说「再夹紧一点」",
+"描述你最想射在我哪个地方",
+"对着镜头慢慢摸自己",
+"说一句「你只属于我，随便我怎么用」"]
+      },
+      hot: {
+        truth: ["你最想用什么姿势把我干到高潮？",
+"你幻想过把我内射后让我夹着出门吗？",
+"你喜欢边干我边扇我屁股吗？",
+"你觉得我最敏感的地方被碰到会有什么反应？",
+"你有没有想过用玩具把我玩到求饶？",
+"你喜欢按着我的头深喉吗？",
+"你最想在公共场合偷偷摸我哪里？",
+"你幻想过一边干我一边录视频吗？",
+"你喜欢用手指把我玩到喷吗？",
+"你最想在哪个房间操我？",
+"你有没有想过把我绑起来强制高潮？",
+"你喜欢咬我乳头的感觉吗？",
+"你最想边干边对我说什么脏话？",
+"你幻想过用精液涂满我的身体吗？",
+"你喜欢后入时抓着我的头发往里顶吗？",
+"你最想把我干到哭着说不要了？",
+"你有没有想过用跳蛋遥控我出门？",
+"你喜欢边亲我边摸下面吗？",
+"你最想射在我脸上还是嘴里？",
+"你幻想过用皮带抽我吗？",
+"你喜欢用舌头把我舔到发抖吗？",
+"你最想把我按在镜子前看自己被操的样子？",
+"你有没有想过用多根手指一起进入我？",
+"你喜欢叫我骚货的感觉吗？",
+"你最想把我干到失禁吗？",
+"你幻想过用脚踩着我玩吗？",
+"你喜欢一边干一边掐我脖子吗？",
+"你最想在我高潮时用力顶进去吗？",
+"你有没有想过用冰块在我敏感处滑动？",
+"你喜欢用丝袜蒙我的眼后随便玩吗？",
+"你最想边打我屁股边进入吗？",
+"你幻想过用精液当润滑吗？",
+"你喜欢强迫我说出自己有多骚吗？",
+"你最想把我干到声音都哑了？",
+"你有没有想过用遥控玩具在外面玩我？",
+"你喜欢用牙齿轻咬我吗？",
+"你最想把我按在墙上从后面进入？",
+"你幻想过两根一起玩我吗？",
+"你喜欢边干边让我自己掰开吗？",
+"你最想射到最深处然后堵住？"],
+        dare: ["用最色的语气说「我要内射你」",
+"发一张你现在硬起来的照片（可暗示）",
+"录一段假装深喉我的声音",
+"对着镜头把手指放进嘴里模拟",
+"说十句你最想对我说的下流话",
+"发一张你刚「用」完我的表情",
+"用低喘声完整读「我想把你操烂」",
+"比一个后入时抓头发的姿势",
+"录一段假装把我干到高潮的喘息（至少10秒）",
+"发一张你手掌的特写",
+"用最霸道的语气说「你是我的精液便器」",
+"描述你现在有多想把我填满",
+"对着屏幕做抽插的动作并配声音",
+"发一张你准备进入时的样子",
+"用低沉的声音说「再夹紧……顶到了」",
+"录一段假装扇我的声音",
+"说你最想怎么强制使用我",
+"发一张你现在的下半身",
+"用最色的语气说「射给你」",
+"比一个按着头口交的姿势",
+"录一段假装内射后的满足声",
+"发一张你现在最色情的自拍",
+"用低喘说「你要被我干坏了」",
+"描述你射在我嘴里的感觉",
+"对着镜头慢慢把衣服往上撩",
+"说一句「你就是我的飞机杯」",
+"录一段假装用玩具玩我的声音",
+"发一张你准备打屁股的手",
+"用低沉的声音叫「夹紧……好紧」",
+"比一个把我抱起来干的姿势",
+"说你现在有多想进入我",
+"发一张你刚发泄完的样子",
+"用低声说「不要停」",
+"录一段假装掐着脖子干我的呼吸",
+"描述你最想射在我哪个地方",
+"对着镜头做五个抽插动作",
+"说「我要把你玩到坏掉」",
+"发一张你准备撕丝袜的样子",
+"用最色的语气承认你有多想操我",
+"录一段假装连续高潮时的喘息"]
+      },
+      punish: {
+        truth: ["老实说你有没有偷偷想过操别人？",
+"你最近有没有对着别人的照片自慰？",
+"你觉得自己最过分的一次幻想是什么？",
+"你有没有隐瞒过自己对别人硬了的事？",
+"你最怕我发现你的哪个性癖？",
+"你有没有偷偷保存过别人的裸照？",
+"你幻想过强迫我和别人做吗？",
+"你有没有在公共场合因为想我而硬了？",
+"你最想用什么方式惩罚我？",
+"你有没有偷偷用过比我更大的玩具幻想？",
+"你觉得我被你操的时候像什么？",
+"你有没有对别人发过色情消息？",
+"你最羞耻的性经历是什么？",
+"你有没有幻想过给我戴绿帽？",
+"你觉得自己是不是天生就很色？",
+"你有没有在和我视频时偷偷自慰？",
+"你最想怎么羞辱我？",
+"你有没有保留前任的色情照片？",
+"你幻想过把我卖给别人玩吗？",
+"你有没有在公司或学校硬过？",
+"你觉得我被内射后应该说什么？",
+"你有没有偷偷学过更过分的技巧？",
+"你最想用什么脏话称呼我？",
+"你有没有对别人发过自己的私密照？",
+"你幻想过一边打我一边操吗？",
+"你有没有在洗澡时幻想我高潮过？",
+"你觉得把我干到失禁会是什么感觉？",
+"你有没有隐瞒过自己的真实射精次数？",
+"你最想强迫我做什么？",
+"你有没有幻想过两个人一起玩我？",
+"你觉得我是不是欠操？",
+"你有没有在外面因为想操我而硬？",
+"你最羞耻但最兴奋的一次是什么？",
+"你有没有偷偷买过很过分的玩具？",
+"你幻想过用精液洗我的脸吗？",
+"你有没有在和我聊天时硬到受不了？",
+"你觉得把我调教成什么样最合适？",
+"你有没有对别人说过我有多骚？",
+"你最想公开羞辱我的方式是什么？",
+"你有没有幻想过完全控制我的所有性生活？"],
+        dare: ["用最色的语气说「你是公用肉便器」",
+"发一张你现在最强硬的姿势照片",
+"录一段承认自己有多想操我的语音（至少20秒）",
+"对着镜头把手指放进嘴里说「想让你吃」",
+"说十句你想怎么惩罚我",
+"发一张你刚「惩罚」完我的表情",
+"用低沉的声音说「求我再操你一次」",
+"比一个把我绑起来的姿势拍照",
+"录一段假装打我屁股的声音",
+"发一张你准备在我身上写字的样子",
+"用最霸道的声音说「你愿意被我随便玩」",
+"描述你把我玩坏后的样子",
+"对着屏幕做强制的动作并配音",
+"发一张你手掌准备扇的样子",
+"用色气语气说「把你当马桶用」",
+"录一段假装连续内射的满足声",
+"说你最想怎么公开羞辱我",
+"发一张你现在硬着的样子",
+"用低喘声说「你错了……还想要」",
+"比一个踩着的姿势",
+"录一段假装深喉我到眼泪的声音",
+"发一张你刚发泄完的样子",
+"用最色的声音承认「你就是欠操」",
+"描述你把我卖给别人后的幻想",
+"对着镜头慢慢把衣服往下拉",
+"说「把你调教成最下贱的样子」",
+"录一段假装用玩具玩我的声音",
+"发一张你准备在我屁股上留印的手",
+"用低声说「不要放过你」",
+"比一个把我按在地上的姿势",
+"说你现在有多想惩罚我",
+"发一张你刚射完的样子",
+"用低沉说「你会乖乖当肉便器」",
+"录一段假装掐着脖子强制的声音",
+"描述你最想怎么彻底玩坏我",
+"对着镜头做内射后堵住的动作",
+"说「我要把你用到报废」",
+"发一张你准备弄脏我的样子",
+"用最色的语气求我「再让我操一次」",
+"录一段假装彻底调教后的控制宣言"]
+      },
+      ambiguous: {
+        truth: ["你第一次想上我是什么时候？",
+"你最想第一次进入我的时候用什么姿势？",
+"你幻想过把我按在墙上直接扯开衣服吗？",
+"你想不想第一次就内射我？",
+"你最想听我第一次被你进入时说什么？",
+"你幻想过我穿着衣服被你从后面干吗？",
+"你想不想第一次就把我干到哭？",
+"你最想先碰我哪里？",
+"你幻想过我跪着给你口到你射在我嘴里吗？",
+"你想不想第一次就让我夹着你的精液回家？",
+"你最想在第一次的时候对我说什么脏话？",
+"你幻想过把我绑起来再破处吗？",
+"你想不想第一次就边干边扇我屁股？",
+"你最想看我第一次被你进入时的表情？",
+"你幻想过在我还没准备好的时候强行进去吗？",
+"你想不想第一次就把我干到腿软站不起来？",
+"你最想用手指先把我玩到什么程度再进去？",
+"你幻想过我穿着丝袜被你撕开后进入吗？",
+"你想不想第一次就射在我脸上？",
+"你最想听我第一次高潮时叫什么？",
+"你幻想过把我按在镜子前让我看自己被你操吗？",
+"你想不想第一次就让我深喉？",
+"你最想第一次在什么地方做？",
+"你幻想过边亲我边把我手指插进去吗？",
+"你想不想第一次就用后入把我干到求饶？",
+"你最想我第一次被你进入时穿什么？",
+"你幻想过把精液涂在我还没被碰过的身体上吗？",
+"你想不想第一次就掐着我的脖子干？",
+"你最想第一次射在我体内还是体外？",
+"你幻想过我主动坐上去自己动着把你吃进去吗？",
+"你想不想第一次就把我玩到喷？",
+"你最想听我说「求你进来」是什么语气？",
+"你幻想过在车里第一次做吗？",
+"你想不想第一次就边干边让我自己掰开？",
+"你最想第一次摸到我湿透时说什么？",
+"你幻想过用舌头先把我舔开再进去吗？",
+"你想不想第一次就内射后继续干？",
+"你最想我第一次被你操时叫你什么？",
+"你幻想过把我压在身下强制我看着你吗？",
+"你想不想第一次就用玩具和自己一起玩我？",
+"你最想第一次射完后让我做什么？",
+"你幻想过我含着你的东西跟你说话吗？",
+"你想不想第一次就把我干到声音都哑了？",
+"你最想第一次在我身上留下什么痕迹？",
+"你幻想过边打桩边问我爽不爽吗？",
+"你想不想第一次就让我夹紧到你射不出来？",
+"你最想第一次结束后怎么清理我？",
+"你幻想过我穿着制服被你从桌子上干吗？",
+"你想不想第一次就射在我最深处然后堵住？",
+"你最想第一次把我弄哭后怎么安慰我？",
+"你想不想第一次就把我的腿架在你肩膀上？",
+"你幻想过我还没完全湿就强行挤进去吗？",
+"你最想第一次听到我娇喘时做什么反应？",
+"你想不想第一次就让我用胸夹着你？",
+"你幻想过把我按在窗边从后面进入吗？",
+"你最想第一次射在我哪里最有占有欲？",
+"你想不想第一次就边干边录下我的叫声？",
+"你幻想过我主动把你的手放在我下面吗？",
+"你最想第一次用多大力气顶我？",
+"你想不想第一次就让我含着你到你受不了？",
+"你幻想过把我抱起来边走边干吗？",
+"你最想第一次看到我眼神失焦的样子吗？",
+"你想不想第一次就用两根手指把我扩开？",
+"你幻想过我穿着高跟鞋被你按着干吗？",
+"你最想第一次听到我说「好深」时怎么回应？",
+"你想不想第一次就内射到我小腹都鼓起来？",
+"你幻想过把我的手反剪在背后再进入吗？",
+"你最想第一次用什么速度开始抽插？",
+"你想不想第一次就让我自己把腿分到最开？",
+"你幻想过我哭着求你慢一点你却更快吗？",
+"你最想第一次射完后让我用舌头清理你？",
+"你想不想第一次就边干边亲我的泪？",
+"你幻想过把冰的东西先放进我身体再进去吗？",
+"你最想第一次听到我失声尖叫是什么感觉？",
+"你想不想第一次就用枕头垫高我的腰？",
+"你幻想过我主动求你射在最里面吗？",
+"你最想第一次用牙齿咬我哪里？",
+"你想不想第一次就让我当着你的面自己摸？",
+"你幻想过把我按在洗手台上从后面干吗？",
+"你最想第一次看到我潮吹是什么反应？",
+"你想不想第一次就连续射两次都不拔出来？",
+"你幻想过我用嘴帮你硬起来再坐上去吗？",
+"你最想第一次听到我叫「好涨」时怎么动？",
+"你想不想第一次就用丝带绑住我的手腕？",
+"你幻想过把我腿分开用舌头先弄到喷再进入吗？",
+"你最想第一次射在我嘴里后让我吞下去吗？",
+"你想不想第一次就边干边扇我的胸？",
+"你幻想过我穿着你的衣服被你掀起来干吗？",
+"你最想第一次用多大力气抓我的腰？",
+"你想不想第一次就让我自己把你吃到底？",
+"你幻想过把我按在门上快速抽插吗？",
+"你最想第一次听到我说「要坏了」时怎么回应？",
+"你想不想第一次就用精液在我身上写字？",
+"你幻想过我主动把屁股翘给你看吗？",
+"你最想第一次用什么姿势让我高潮最快？",
+"你想不想第一次就边干边问我是谁的？",
+"你幻想过把我眼睛蒙上再随便进入吗？",
+"你最想第一次射完后让我保持被进入的姿势多久？",
+"你想不想第一次就用跳蛋先把我玩到受不了再进去？",
+"你幻想过我哭着说太深了你却更用力吗？",
+"你最想第一次看到我被你干到失神的表情？",
+"你想不想第一次就内射后用手指把精液推进去？",
+"你幻想过把我抱在怀里从下往上顶吗？",
+"你最想第一次听到我求你射给我是什么感觉？"],
+        dare: ["用最色的语气描述你想怎么第一次进入我",
+"发语音说你想把我按在哪里第一次做",
+"对着镜头比一个你想第一次用的姿势",
+"用低沉的声音说「我想破你的处」",
+"录一段你幻想第一次干我时的喘息",
+"说五句你想在第一次时对我说的脏话",
+"发一张你现在因为想我而硬的暗示照片",
+"用最想要的语气说「我想射在你里面」",
+"描述你想怎么用手指先打开我",
+"对着屏幕做你想第一次抽插的动作",
+"录一句「我想听你第一次被我进入时的叫声」",
+"说你最想第一次射在我哪个地方",
+"用色气的声音读「我想把你干到合不拢」",
+"发一张你幻想撕开我衣服的手势照片",
+"描述你想第一次怎么让我高潮",
+"对着镜头慢慢说「跪下来，我想用你的嘴」",
+"录一段假装第一次把我干到哭的声音",
+"说你想第一次在我身上留下什么",
+"用最饥渴的语气说「我想现在就进去」",
+"比一个你想把我压在身下的姿势",
+"发语音详细说你想怎么第一次后入我",
+"描述你幻想我第一次被你内射后的样子",
+"对着屏幕做五个你想用的深顶动作",
+"用低喘说「我想看你第一次夹紧我的样子」",
+"说你最想第一次让我穿什么被你操",
+"录一句「我想把精液灌满你」",
+"发一张你现在最想碰我的表情",
+"用最色的语气说「我想听你求我进来」",
+"描述你想第一次怎么玩我的胸",
+"对着镜头比出你想抓我头发的动作",
+"录一段你幻想第一次射在我嘴里的满足声",
+"说你想第一次把我干到什么程度才停",
+"用软又色的声音说「我想把你操哭」",
+"发一张你准备「使用」我的手的特写",
+"描述你想第一次怎么让我自己坐上来",
+"对着屏幕慢慢说「把腿张开，我想进去」",
+"录一句「我想第一次就让你记住我的形状」",
+"说你最想第一次在什么时间做什么",
+"用最想要的语气承认「我已经想上你很久了」",
+"比一个你想从后面抱着我进入的姿势",
+"发语音说你想第一次怎么羞辱我",
+"描述你幻想我第一次被你玩到喷的样子",
+"对着镜头做你想掐我脖子的动作",
+"用低沉声音说「我想把你当成飞机杯」",
+"录一段假装第一次连续干我的喘息",
+"说你想第一次射完后让我用什么清理",
+"用最色的语气说「我想看你含着我的精液」",
+"发一张你现在最硬的暗示",
+"描述你想第一次怎么把我调教成只属于你",
+"对着屏幕说完「我想现在就破处你」并保持对视三秒",
+"用最色的语气完整描述你想第一次怎么把我打开",
+"发语音说你想第一次射在我身体里的感觉",
+"对着镜头做你想第一次抓着我腰猛顶的动作",
+"用低沉声音说「我想听你第一次被填满的叫声」",
+"录一段你幻想第一次把我干到哭的喘息",
+"说八句你想在第一次时强迫我说的话",
+"发一张你现在最想进入我的表情",
+"用饥渴语气说「我想把你操到第二天走不了路」",
+"描述你想第一次怎么用舌头把我弄湿",
+"对着屏幕慢慢做你想第一次深喉我的动作",
+"录一句「我想看你第一次含着我精液的样子」",
+"说你最想第一次用什么道具辅助",
+"用最色的声音读「我想把你干到失禁」",
+"发一张你幻想把我腿架起来的手势",
+"描述你想第一次怎么让我自己求你射",
+"对着镜头说「把屁股抬高，我想从后面进去」",
+"录一段假装第一次连续内射我的声音",
+"说你想第一次在我身上留下多少痕迹",
+"用最想要的语气说「我想现在就让你记住我」",
+"比一个你想把我抱起来干的姿势",
+"发语音详细描述你想第一次怎么玩我的敏感点",
+"描述你幻想我第一次被你干到喷水的样子",
+"对着屏幕做你想第一次边干边扇我的动作",
+"用低喘说「我想听你说『好深……要坏了』」",
+"说你最想第一次让我用什么姿势高潮",
+"录一句「我想把精液射到你最深处」",
+"发一张你现在因为想我而忍得很辛苦的样子",
+"用最色的语气说「我想看你第一次被我操哭」",
+"描述你想第一次怎么用手指把我扩到能轻松进去",
+"对着镜头比出你想把我按在墙上的动作",
+"录一段你幻想第一次射在我脸上的满足声",
+"说你想第一次把我干到什么程度才肯停",
+"用软又色的声音说「我想让你夹着我的东西睡觉」",
+"发一张你准备第一次进入我时的手",
+"描述你想第一次怎么让我主动把你吃到底",
+"对着屏幕慢慢说「自己把腿分开，我想看清楚」",
+"录一句「我想第一次就让你变成只属于我的形状」",
+"说你最想第一次在什么场景下突然进入我",
+"用最饥渴的语气承认「我每天都在想怎么操你」",
+"比一个你想从后面紧紧抱着我进入的姿势",
+"发语音说你想第一次怎么一边干一边骂我",
+"描述你幻想我第一次被你内射后夹着精液的样子",
+"对着镜头做你想第一次掐着我下巴让我看着你的动作",
+"用低沉声音说「我想把你当成专用的肉便器」",
+"录一段假装第一次把我干到声音都哑的喘息",
+"说你想第一次射完后让我用身体的哪个部位清理",
+"用最色的语气说「我想看你含着我的东西跟我说话」",
+"发一张你现在最想立刻进入我的表情特写",
+"描述你想第一次怎么一步步把我调教成最听话的样子",
+"对着屏幕说完「我想现在就进去，把你填满」并保持三秒对视"]
+      }
+    }
+};
+
+function mergePools(src) {
+  const out = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
+  const lv = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
+  ["girl", "boy"].forEach(g => {
+    ["truth", "dare"].forEach(t => {
+      const seen = new Set();
+      const list = [];
+      const levels = [];
+      VERSIONS.forEach(v => {
+        const arr = (src[g] && src[g][v] && src[g][v][t]) || [];
+        arr.forEach(q => {
+          if (!seen.has(q)) {
+            seen.add(q);
+            list.push(q);
+            levels.push(VERSION_LEVEL[v]);
+          }
+        });
+      });
+      out[g][t] = list;
+      lv[g][t] = levels;
+    });
+  });
+  return { pool: out, levels: lv };
+}
+
+const DEFAULT_MERGED = mergePools(RAW_POOL);
+
+function rebuildLevels(pool) {
+  const lvs = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
+  ["girl", "boy"].forEach(g => {
+    ["truth", "dare"].forEach(t => {
+      (pool[g][t] || []).forEach(q => {
+        const idx = DEFAULT_MERGED.pool[g][t].indexOf(q);
+        lvs[g][t].push(idx > -1 ? DEFAULT_MERGED.levels[g][t][idx] : 2);
+      });
+    });
+  });
+  return lvs;
+}
+
+let state = {
+  gender: null,
+  round: 0,
+  used: { truth: [], dare: [] },
+  setting: { sound: true, vib: true },
+  scale: 4,
+  recent: [],
+  pool: DEFAULT_MERGED.pool,
+  levels: DEFAULT_MERGED.levels
+};
+
+let currentPick = null;
+let currentType = null;
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.setting) state.setting = parsed.setting;
+      if (parsed.gender) state.gender = parsed.gender;
+      if (parsed.round) state.round = parsed.round;
+      if (parsed.scale >= 1 && parsed.scale <= 4) state.scale = Number(parsed.scale);
+      if (Array.isArray(parsed.recent)) state.recent = parsed.recent.filter(t => t === "truth" || t === "dare").slice(-4);
+      if (parsed.pool && parsed.pool.girl && parsed.pool.boy) {
+        if (Array.isArray(parsed.pool.girl.truth)) {
+          state.pool = parsed.pool;
+          const lv = parsed.levels;
+          const valid = lv && lv.girl && lv.boy &&
+            ["girl", "boy"].every(g => ["truth", "dare"].every(t =>
+              Array.isArray(lv[g][t]) && lv[g][t].length === (parsed.pool[g][t] || []).length));
+          state.levels = valid ? lv : rebuildLevels(parsed.pool);
+        } else {
+          // 旧版四题库合并迁移，同时补齐强度等级
+          const merged = mergePools(parsed.pool);
+          state.pool = merged.pool;
+          state.levels = merged.levels;
+        }
+      }
+      if (parsed.used) {
+        if (Array.isArray(parsed.used.truth)) {
+          state.used = { truth: parsed.used.truth, dare: parsed.used.dare || [] };
+        } else {
+          const merged = { truth: [], dare: [] };
+          VERSIONS.forEach(v => {
+            const u = parsed.used[v];
+            if (!u) return;
+            (u.truth || []).forEach(q => { if (!merged.truth.includes(q)) merged.truth.push(q); });
+            (u.dare || []).forEach(q => { if (!merged.dare.includes(q)) merged.dare.push(q); });
+          });
+          state.used = merged;
+        }
+      }
+    }
+  } catch (e) {}
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function showTip(text) {
+  document.getElementById("tipText").innerText = text;
+  document.getElementById("tipModal").classList.remove("hidden");
+}
+function closeTip() {
+  document.getElementById("tipModal").classList.add("hidden");
+}
+
+function selectGender(g) {
+  state.gender = g;
+  state.round = 0;
+  state.used = { truth: [], dare: [] };
+  state.recent = [];
+  currentPick = null;
+  currentType = null;
+  save();
+  renderPage();
+}
+
+function backToGender() {
+  state.gender = null;
+  currentPick = null;
+  currentType = null;
+  save();
+  renderPage();
+}
+
+function renderPage() {
+  if (online.active) return;
+  document.body.classList.toggle("gender-mode", !state.gender);
+  if (!state.gender) {
+    document.getElementById("page-gender").classList.remove("hidden");
+    document.getElementById("page-game").classList.add("hidden");
+    return;
+  }
+  document.getElementById("page-gender").classList.add("hidden");
+  document.getElementById("page-game").classList.remove("hidden");
+  renderAvatar();
+  renderQuestionList();
+  renderScale();
+  renderRestCount();
+  document.getElementById("soundSwitch").checked = state.setting.sound;
+  document.getElementById("vibSwitch").checked = state.setting.vib;
+}
+
+function countRemain(type) {
+  const pool = state.pool[state.gender][type];
+  const lvs = state.levels[state.gender][type];
+  const used = state.used[type];
+  let n = 0;
+  for (let i = 0; i < pool.length; i++) {
+    if (lvs[i] <= state.scale && !used.includes(pool[i])) n++;
+  }
+  return n;
+}
+
+function renderRestCount() {
+  document.getElementById("restTruth").innerText = countRemain("truth");
+  document.getElementById("restDare").innerText = countRemain("dare");
+}
+
+function scaleInfo(v) {
+  return LEVELS.find(l => l.id === v) || LEVELS[LEVELS.length - 1];
+}
+
+function renderScale() {
+  const info = scaleInfo(state.scale);
+  const slider = document.getElementById("scaleSlider");
+  slider.value = state.scale;
+  slider.style.setProperty("--p", ((state.scale - 1) / 3 * 100) + "%");
+  document.getElementById("scaleValue").innerText = info.name;
+  document.getElementById("scaleDesc").innerText = info.desc;
+  document.querySelectorAll(".scale-labels span").forEach(el => {
+    const lv = Number(el.dataset.lv);
+    el.classList.toggle("active", lv <= state.scale);
+    el.classList.toggle("current", lv === state.scale);
+  });
+}
+
+function setScale(v) {
+  v = Math.max(1, Math.min(4, Number(v) || 1));
+  if (v === state.scale) return;
+  state.scale = v;
+  save();
+  renderScale();
+  renderRestCount();
+}
+
+function onScaleInput() {
+  setScale(document.getElementById("scaleSlider").value);
+}
+
+function currentStreak() {
+  const r = state.recent || [];
+  if (!r.length) return { type: null, count: 0 };
+  const type = r[r.length - 1];
+  let count = 0;
+  for (let i = r.length - 1; i >= 0 && r[i] === type; i--) count++;
+  return { type, count };
+}
+
+// 智能抽题：连续抽到同类型时提高另一类型的权重，并在某类型抽完时自动切换
+function chooseType() {
+  const other = t => (t === "truth" ? "dare" : "truth");
+  let type = Math.random() < 0.5 ? "truth" : "dare";
+  const streak = currentStreak();
+  if (streak.count >= 2 && streak.type) {
+    const alt = other(streak.type);
+    if (countRemain(alt) > 0 && Math.random() < 0.8) type = alt;
+  }
+  if (countRemain(type) === 0) {
+    const alt = other(type);
+    if (countRemain(alt) > 0) type = alt;
+  }
+  return type;
+}
+
+function renderAvatar() {
+  const isGirl = state.gender === "girl";
+  const svg = isGirl ?
+    `<svg width="56" height="56" viewBox="0 0 100 100"><circle cx="50" cy="35" r="24" fill="#ffb8d8"/><circle cx="42" cy="33" r="3" fill="#333"/><circle cx="58" cy="33" r="3" fill="#333"/><path d="M44 43 Q50 48 56 43" stroke="#dd6688" stroke-width="2" fill="none"/><circle cx="36" cy="40" r="4" fill="#ffb8cc" opacity="0.7"/><circle cx="64" cy="40" r="4" fill="#ffb8cc" opacity="0.7"/><path d="M30 18 L40 25 M70 18 L60 25" stroke="#ff88bb" stroke-width="4"/></svg>` :
+    `<svg width="56" height="56" viewBox="0 0 100 100"><circle cx="50" cy="35" r="24" fill="#b8d8ff"/><circle cx="42" cy="33" r="3" fill="#333"/><circle cx="58" cy="33" r="3" fill="#333"/><path d="M44 43 Q50 47 56 43" stroke="#5588dd" stroke-width="2" fill="none"/><circle cx="36" cy="40" r="4" fill="#b8d8ff" opacity="0.7"/><circle cx="64" cy="40" r="4" fill="#b8d8ff" opacity="0.7"/></svg>`;
+  document.getElementById("myAvatar").innerHTML = svg;
+  document.getElementById("myAvatar").className = isGirl ? "" : "av-boy";
+  document.getElementById("myName").innerText = isGirl ? "女生" : "男生";
+}
+
+function rollDice() {
+  const btn = document.getElementById("rollBtn");
+  btn.classList.add("shake");
+  setTimeout(() => btn.classList.remove("shake"), 400);
+  if (countRemain("truth") === 0 && countRemain("dare") === 0) {
+    showTip("当前尺度下的题目已经抽完，可以重置本轮或调高今晚尺度");
+    return;
+  }
+  const type = chooseType();
+  const pool = state.pool[state.gender][type];
+  const lvs = state.levels[state.gender][type];
+  const used = state.used[type];
+  const rest = pool.filter((q, i) => lvs[i] <= state.scale && !used.includes(q));
+  if (rest.length === 0) {
+    showTip("当前尺度下的题目已经抽完，可以重置本轮或调高今晚尺度");
+    return;
+  }
+  const pick = rest[Math.floor(Math.random() * rest.length)];
+  currentPick = pick;
+  currentType = type;
+  state.used[type].push(pick);
+  state.recent.push(type);
+  if (state.recent.length > 4) state.recent.shift();
+  state.round += 1;
+  save();
+  flipCard(pick, type);
+  addLog(state.round, type, pick);
+  renderRestCount();
+  playSound(type);
+  vibrateNow();
+}
+
+function flipCard(text, type) {
+  const card = document.getElementById("questionCard");
+  const back = document.getElementById("cardBack");
+  back.innerText = text;
+  back.className = "card-face card-back " + (type === "truth" ? "truth" : "dare");
+  document.getElementById("typeLabel").classList.remove("hidden");
+  if (type === "truth") {
+    document.getElementById("typeDot").className = "dot dot-truth";
+    document.getElementById("typeText").innerText = "真心话";
+  } else {
+    document.getElementById("typeDot").className = "dot dot-dare";
+    document.getElementById("typeText").innerText = "大冒险";
+  }
+  card.classList.remove("flip");
+  void card.offsetWidth;
+  card.classList.add("flip");
+  const copyBtn = document.getElementById("copyBtn");
+  copyBtn.classList.remove("hidden", "copied");
+  document.getElementById("copyBtnText").innerText = "复制题目";
+}
+
+function copyQuestion() {
+  if (!currentPick) {
+    showTip("还没有抽到题目");
+    return;
+  }
+  const text = currentPick;
+  const done = () => {
+    const btn = document.getElementById("copyBtn");
+    btn.classList.add("copied");
+    document.getElementById("copyBtnText").innerText = "已复制";
+    setTimeout(() => {
+      btn.classList.remove("copied");
+      document.getElementById("copyBtnText").innerText = "复制题目";
+    }, 1400);
+  };
+  const fallback = () => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      if (ok) done();
+      else showTip("复制失败，请手动选择文字复制");
+    } catch (e) {
+      showTip("复制失败，请手动选择文字复制");
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function skipQuestion() {
+  if (!currentPick || !currentType) {
+    showTip("当前没有可跳过的题目");
+    return;
+  }
+  const usedList = state.used[currentType];
+  const idx = usedList.indexOf(currentPick);
+  if (idx > -1) usedList.splice(idx, 1);
+  if (state.recent.length) state.recent.pop();
+  save();
+  renderRestCount();
+  resetCardView();
+  currentPick = null;
+  currentType = null;
+  showTip("已跳过，本题可以再次被抽到");
+}
+
+function reRoll() {
+  if (currentPick && currentType) {
+    const usedList = state.used[currentType];
+    const idx = usedList.indexOf(currentPick);
+    if (idx > -1) usedList.splice(idx, 1);
+    if (state.recent.length) state.recent.pop();
+    if (state.round > 0) state.round -= 1;
+  }
+  save();
+  rollDice();
+}
+
+function resetRound() {
+  state.used = { truth: [], dare: [] };
+  state.recent = [];
+  currentPick = null;
+  currentType = null;
+  save();
+  renderPage();
+  resetCardView();
+}
+
+function resetGame() {
+  state.round = 0;
+  state.used = { truth: [], dare: [] };
+  state.recent = [];
+  currentPick = null;
+  currentType = null;
+  save();
+  renderLog();
+  resetCardView();
+  renderRestCount();
+}
+
+function resetCardView() {
+  const card = document.getElementById("questionCard");
+  card.classList.remove("flip");
+  const copyBtn = document.getElementById("copyBtn");
+  copyBtn.classList.add("hidden");
+  copyBtn.classList.remove("copied");
+  document.getElementById("copyBtnText").innerText = "复制题目";
+  document.getElementById("typeLabel").classList.add("hidden");
+  document.getElementById("typeText").innerText = "";
+  document.getElementById("typeDot").className = "dot";
+  document.getElementById("cardBack").innerText = "";
+}
+
+function addLog(round, type, text) {
+  const box = document.getElementById("logBox");
+  const div = document.createElement("div");
+  div.className = "log-item";
+  const dotCls = type === "truth" ? "dot-truth" : "dot-dare";
+  div.innerHTML = `<span class="dot ${dotCls}"></span>第 ${round} 轮 ${type === "truth" ? "真心话" : "大冒险"}：${escapeHtml(text)}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderLog() {
+  document.getElementById("logBox").innerHTML = "";
+}
+
+function addQuestion() {
+  const t = document.getElementById("editTypeSel").value;
+  const q = document.getElementById("newQ").value.trim();
+  if (!q) return;
+  if (state.pool[state.gender][t].includes(q)) {
+    showTip("题库里已经有这道题了");
+    return;
+  }
+  const lv = Number(document.getElementById("editLevelSel").value) || 2;
+  state.pool[state.gender][t].push(q);
+  state.levels[state.gender][t].push(lv);
+  save();
+  document.getElementById("newQ").value = "";
+  renderQuestionList();
+  renderRestCount();
+}
+
+function renderQuestionList() {
+  if (!state.gender) return;
+  const t = document.getElementById("editTypeSel").value;
+  const list = state.pool[state.gender][t] || [];
+  const box = document.getElementById("listQ");
+  box.innerHTML = "";
+  if (list.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "pool-empty";
+    empty.innerText = "这个题库还是空的，添加一道题试试吧";
+    box.appendChild(empty);
+    return;
+  }
+  const lvs = state.levels[state.gender][t] || [];
+  list.forEach((item, i) => {
+    const tag = document.createElement("div");
+    tag.className = "tag";
+    const span = document.createElement("span");
+    span.innerText = item;
+    const lv = lvs[i] || 2;
+    const badge = document.createElement("button");
+    badge.type = "button";
+    badge.className = "tag-lv lv-" + lv;
+    badge.innerText = scaleInfo(lv).name;
+    badge.title = "点击切换题目强度";
+    badge.onclick = () => cycleLevel(t, i);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.innerText = "×";
+    btn.onclick = () => delQ(t, i);
+    tag.append(span, badge, btn);
+    box.appendChild(tag);
+  });
+}
+
+function cycleLevel(t, i) {
+  const lvs = state.levels[state.gender][t];
+  if (!lvs || lvs[i] == null) return;
+  lvs[i] = (lvs[i] % 4) + 1;
+  save();
+  renderQuestionList();
+  renderRestCount();
+}
+
+function togglePoolEditor() {
+  const panel = document.getElementById("poolEditor");
+  const btn = document.getElementById("poolToggleBtn");
+  const hidden = panel.classList.toggle("hidden");
+  btn.innerText = hidden ? "展开" : "收起";
+}
+
+function delQ(t, i) {
+  const item = state.pool[state.gender][t][i] || "";
+  const preview = item.length > 24 ? item.slice(0, 24) + "…" : item;
+  if (!confirm(`确定删除这道题吗？\n${preview}`)) return;
+  state.pool[state.gender][t].splice(i, 1);
+  if (state.levels[state.gender][t]) state.levels[state.gender][t].splice(i, 1);
+  save();
+  renderQuestionList();
+  renderRestCount();
+}
+
+function exportPool() {
+  const t = document.getElementById("editTypeSel").value;
+  const list = state.pool[state.gender][t] || [];
+  navigator.clipboard.writeText(list.join("\n")).then(() => showTip("已复制到剪贴板"));
+}
+
+function openSetting() {
+  document.getElementById("settingModal").classList.remove("hidden");
+}
+function closeSetting() {
+  document.getElementById("settingModal").classList.add("hidden");
+}
+function saveSetting() {
+  state.setting.sound = document.getElementById("soundSwitch").checked;
+  state.setting.vib = document.getElementById("vibSwitch").checked;
+  save();
+}
+
+let audioCtx = null;
+function getAudioCtx() {
+  if (!state.setting.sound) return null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try {
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+function playNote(ctx, freq, delay, duration, gain, type, glideTo) {
+  const t = ctx.currentTime + delay;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + duration * 0.9);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  o.connect(g);
+  g.connect(ctx.destination);
+  o.start(t);
+  o.stop(t + duration + 0.03);
+}
+
+function playNoise(ctx, delay, duration, gain, freq) {
+  const t = ctx.currentTime + delay;
+  const len = Math.max(1, Math.ceil(ctx.sampleRate * duration));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = freq;
+  filter.Q.value = 1.2;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  src.connect(filter);
+  filter.connect(g);
+  g.connect(ctx.destination);
+  src.start(t);
+  src.stop(t + duration + 0.02);
+}
+
+function playSound(type) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  // 骰子滚动的沙沙声
+  playNoise(ctx, 0, 0.06, 0.05, 1500);
+  playNoise(ctx, 0.05, 0.06, 0.045, 1150);
+  playNoise(ctx, 0.1, 0.07, 0.04, 900);
+  if (type === "dare") {
+    // 大冒险：更有冲击感的上行重音
+    playNote(ctx, 220, 0.02, 0.1, 0.1, "square", 160);
+    playNote(ctx, 440, 0.08, 0.18, 0.09, "triangle");
+    playNote(ctx, 587, 0.16, 0.22, 0.08, "triangle");
+    playNote(ctx, 740, 0.24, 0.34, 0.07, "sine");
+  } else {
+    // 真心话：清脆的铃音
+    playNote(ctx, 880, 0.04, 0.34, 0.065, "sine");
+    playNote(ctx, 1175, 0.11, 0.34, 0.055, "sine");
+    playNote(ctx, 1397, 0.18, 0.42, 0.045, "sine");
+  }
+}
+
+function playClick() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  playNote(ctx, 680, 0, 0.07, 0.032, "sine", 520);
+}
+
+function vibrateNow() {
+  if (state.setting.vib && navigator.vibrate) navigator.vibrate(50);
+}
+
+function createHeartBg() {
+  const el = document.createElement("div");
+  el.className = "heart-bg";
+  el.innerText = "♥";
+  el.style.left = Math.random() * 100 + "%";
+  el.style.fontSize = (14 + Math.random() * 18) + "px";
+  el.style.opacity = (0.15 + Math.random() * 0.25).toFixed(2);
+  el.style.animationDuration = (8 + Math.random() * 8) + "s";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 16000);
+}
+setInterval(createHeartBg, 2500);
+
+document.getElementById("editTypeSel")?.addEventListener("change", renderQuestionList);
+document.addEventListener("click", e => {
+  if (!state.setting.sound) return;
+  if (e.target.closest("#rollBtn")) return;
+  if (e.target.closest(".btn, .gender-card, .toggle-track, .tag-lv, .online-entry, .gp-btn")) playClick();
+});
+
+["gesturestart", "gesturechange", "gestureend"].forEach(ev => {
+  document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+});
+document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+
+/* ================= 联机双人（PeerJS 点对点，免费无需服务器） ================= */
+const ONLINE_SESSION_KEY = "mistOnlineSession";
+const ONLINE_HOST_KEY = "mistOnlineHostSnapshot";
+const PEER_PREFIX = "mist-room-";
+const PEER_CONFIG = {
+  config: {
+    iceServers: [
+      { urls: "stun:stun.cloudflare.com:3478" },
+      { urls: "stun:stun.qq.com:3478" },
+      { urls: "stun:stun.miwifi.com:3478" },
+      { urls: "stun:stun.l.google.com:19302" }
+    ]
+  },
+  debug: 0
+};
+const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+let online = {
+  active: false,
+  role: null,
+  code: null,
+  myId: null,
+  myName: "",
+  myGender: "girl",
+  myRoom: null,
+  room: null,
+  peer: null,
+  conn: null,
+  lastCurrentKey: null,
+  retryTimer: null,
+  retryCount: 0,
+  closedByMe: false,
+  statusText: "",
+  joining: false,
+  resuming: false
+};
+
+function canUseOnline() {
+  return location.protocol === "http:" || location.protocol === "https:";
+}
+function randomId() {
+  let s = "";
+  for (let i = 0; i < 10; i++) s += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+  return s.toLowerCase();
+}
+function makeRoomCode() {
+  let code = "";
+  for (let i = 0; i < 6; i++) code += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+  return code;
+}
+
+function setOnlineStatus(text) {
+  const el = document.getElementById("onlineStatus");
+  if (el) el.innerText = text || "";
+}
+function setWaitStatus(text) {
+  online.statusText = text || "";
+  const el = document.getElementById("waitStatus");
+  if (el) el.innerText = online.statusText;
+}
+
+function openOnline() {
+  if (!canUseOnline()) {
+    showTip("联机模式需要通过网址打开：请先部署到 GitHub Pages 或通过本地服务器访问");
+    return;
+  }
+  if (typeof Peer === "undefined") {
+    showTip("联机组件还没有加载好，请刷新页面重试");
+    return;
+  }
+  online.active = true;
+  online.role = null;
+  online.code = null;
+  online.myId = null;
+  online.room = null;
+  online.joining = false;
+  online.resuming = false;
+  online.lastCurrentKey = null;
+  document.getElementById("page-gender").classList.add("hidden");
+  document.getElementById("page-game").classList.add("hidden");
+  document.getElementById("page-online").classList.remove("hidden");
+  document.body.classList.add("gender-mode");
+  setOnlineStatus("");
+  renderOnline();
+}
+
+function closeOnline() {
+  online.closedByMe = true;
+  clearTimeout(online.retryTimer);
+  clearTimeout(online.joinTimeout);
+  destroyPeer();
+  online.active = false;
+  online.room = null;
+  online.role = null;
+  online.code = null;
+  online.myId = null;
+  online.joining = false;
+  online.resuming = false;
+  online.lastCurrentKey = null;
+  online.statusText = "";
+  document.getElementById("page-online").classList.add("hidden");
+  renderPage();
+}
+
+function pickOnlineGender(g) {
+  online.myGender = g === "boy" ? "boy" : "girl";
+  document.getElementById("onGenderGirl").classList.toggle("active", online.myGender === "girl");
+  document.getElementById("onGenderBoy").classList.toggle("active", online.myGender === "boy");
+}
+
+function onlineName(fallback) {
+  const v = (document.getElementById("onName").value || "").trim().slice(0, 12);
+  return v || fallback;
+}
+
+function saveOnlineSession() {
+  try {
+    localStorage.setItem(ONLINE_SESSION_KEY, JSON.stringify({
+      role: online.role,
+      code: online.code,
+      playerId: online.myId,
+      name: online.myName,
+      gender: online.myGender
+    }));
+  } catch (e) {}
+}
+function clearOnlineSession() {
+  try {
+    localStorage.removeItem(ONLINE_SESSION_KEY);
+    localStorage.removeItem(ONLINE_HOST_KEY);
+  } catch (e) {}
+}
+function saveHostSnapshot() {
+  if (online.role !== "host" || !online.room) return;
+  try {
+    localStorage.setItem(ONLINE_HOST_KEY, JSON.stringify(online.room));
+  } catch (e) {}
+}
+
+function freshRoom(code, hostPlayer) {
+  return {
+    code,
+    status: "waiting",
+    players: [{ id: hostPlayer.id, name: hostPlayer.name, gender: hostPlayer.gender, online: true }],
+    turnId: hostPlayer.id,
+    round: 0,
+    scale: 4,
+    used: { truth: [], dare: [] },
+    recent: [],
+    current: null,
+    log: []
+  };
+}
+
+function destroyPeer() {
+  clearTimeout(online.retryTimer);
+  clearTimeout(online.joinTimeout);
+  if (online.conn) {
+    try { online.conn.close(); } catch (e) {}
+  }
+  if (online.peer) {
+    try { online.peer.destroy(); } catch (e) {}
+  }
+  online.peer = null;
+  online.conn = null;
+}
+
+function sendToConn(conn, obj) {
+  if (!conn) return false;
+  try {
+    if (conn.open) {
+      conn.send(obj);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+/* ---------------- 房主端 ---------------- */
+function onlineCreate() {
+  if (typeof Peer === "undefined") {
+    setOnlineStatus("联机组件还没有加载好，请刷新页面重试");
+    return;
+  }
+  online.closedByMe = false;
+  online.resuming = false;
+  online.role = "host";
+  online.myName = onlineName("小鹿");
+  online.myGender = online.myGender === "boy" ? "boy" : "girl";
+  online.myId = randomId();
+  online.code = makeRoomCode();
+  online.lastCurrentKey = null;
+  online.retryCount = 0;
+  online.statusText = "正在创建房间…";
+  online.room = freshRoom(online.code, { id: online.myId, name: online.myName, gender: online.myGender });
+  saveOnlineSession();
+  saveHostSnapshot();
+  setOnlineStatus("");
+  startHostPeer();
+  renderOnline();
+  setWaitStatus("正在创建房间…");
+}
+
+function startHostPeer() {
+  destroyPeer();
+  const peer = new Peer(PEER_PREFIX + online.code, PEER_CONFIG);
+  online.peer = peer;
+  peer.on("open", () => {
+    if (online.peer !== peer) return;
+    if (online.room && online.room.players[0]) online.room.players[0].online = true;
+    if (online.room && online.room.status === "playing") {
+      broadcastState();
+    } else {
+      setWaitStatus("已连接，等待对方加入…");
+    }
+  });
+  peer.on("connection", conn => {
+    if (online.peer !== peer) return;
+    handleIncomingGuest(conn);
+  });
+  peer.on("disconnected", () => {
+    if (online.peer === peer && !peer.destroyed) {
+      try { peer.reconnect(); } catch (e) {}
+    }
+  });
+  peer.on("error", err => {
+    if (online.peer !== peer) return;
+    if (err && err.type === "unavailable-id") {
+      online.code = makeRoomCode();
+      online.room = freshRoom(online.code, { id: online.myId, name: online.myName, gender: online.myGender });
+      saveOnlineSession();
+      saveHostSnapshot();
+      startHostPeer();
+      renderOnline();
+      return;
+    }
+    if (err && err.type === "network") {
+      setWaitStatus("网络波动，正在重连…");
+    }
+  });
+}
+
+function handleIncomingGuest(conn) {
+  conn.on("data", data => {
+    try { handleHostMessage(conn, data); } catch (e) {}
+  });
+  conn.on("close", () => {
+    if (online.conn === conn) {
+      online.conn = null;
+      if (online.room && online.room.players[1]) {
+        online.room.players[1].online = false;
+        broadcastState();
+      }
+    }
+  });
+  conn.on("error", () => {});
+}
+
+function hostResetToWaiting(msgText) {
+  online.conn = null;
+  const room = online.room;
+  if (!room) return;
+  room.players = [room.players[0]];
+  room.status = "waiting";
+  room.turnId = room.players[0].id;
+  room.current = null;
+  room.round = 0;
+  room.used = { truth: [], dare: [] };
+  room.recent = [];
+  room.log = [];
+  saveHostSnapshot();
+  renderOnline();
+  setWaitStatus(msgText || "对方已退出，等待新伙伴加入…");
+}
+
+function handleHostMessage(conn, msg) {
+  if (!msg || !msg.type || !online.room) return;
+  const room = online.room;
+  const fail = m => sendToConn(conn, { type: "error", message: m });
+
+  if (msg.type === "hello") {
+    const pid = String(msg.playerId || randomId()).slice(0, 32);
+    const name = String(msg.name || "小熊").trim().slice(0, 12) || "小熊";
+    const gender = msg.gender === "boy" ? "boy" : "girl";
+    const existing = room.players[1];
+    if (existing && existing.id === pid) {
+      online.conn = conn;
+      existing.online = true;
+      existing.name = name;
+      existing.gender = gender;
+    } else if (!existing) {
+      online.conn = conn;
+      room.players.push({ id: pid, name, gender, online: true });
+      room.status = "playing";
+      room.turnId = room.players[0].id;
+      room.round = 0;
+      room.used = { truth: [], dare: [] };
+      room.recent = [];
+      room.current = null;
+      room.log = [];
+      room.scale = 4;
+    } else if (!existing.online) {
+      online.conn = conn;
+      existing.id = pid;
+      existing.name = name;
+      existing.gender = gender;
+      existing.online = true;
+    } else {
+      fail("房间已满，只有两个人能进哦");
+      setTimeout(() => { try { conn.close(); } catch (e) {} }, 200);
+      return;
+    }
+    room.status = "playing";
+    broadcastState();
+    return;
+  }
+
+  if (online.conn !== conn) return;
+  const guest = room.players[1];
+  if (!guest) return;
+
+  if (msg.type === "leave") {
+    try { conn.close(); } catch (e) {}
+    hostResetToWaiting("对方已退出，等待新伙伴加入…");
+    return;
+  }
+
+  const err = hostApplyAction(guest.id, msg);
+  if (err) fail(err);
+}
+
+function broadcastState() {
+  const room = online.room;
+  if (!room) return;
+  if (room.players[0]) room.players[0].online = true;
+  if (room.players[1]) room.players[1].online = !!(online.conn && online.conn.open);
+  if (online.role === "host" && online.conn && online.conn.open) {
+    sendToConn(online.conn, { type: "state", state: room });
+  }
+  renderOnline();
+  saveHostSnapshot();
+}
+
+function hostApplyAction(playerId, msg) {
+  const room = online.room;
+  if (!room) return "房间不存在";
+  const player = room.players.find(p => p.id === playerId);
+  if (!player) return "房间身份已失效";
+
+  if (msg.type === "scale") {
+    const v = Number(msg.value);
+    if (v >= 1 && v <= 4) {
+      room.scale = v;
+      broadcastState();
+    }
+    return null;
+  }
+
+  if (room.players.length < 2 || room.status !== "playing") return "等对方加入后就可以开始了";
+  const isTurn = room.turnId === playerId;
+
+  if (msg.type === "pass") {
+    if (!isTurn) return "还没轮到你";
+    const other = room.players.find(p => p.id !== playerId);
+    if (!other) return "房间不存在";
+    room.turnId = other.id;
+    room.current = null;
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "resetGame") {
+    room.round = 0;
+    room.used = { truth: [], dare: [] };
+    room.recent = [];
+    room.current = null;
+    room.log = [];
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "skip") {
+    if (!isTurn) return "只有抽题的人可以跳过";
+    if (!room.current) return "当前没有题目";
+    const c = room.current;
+    const list = room.used[c.type];
+    const idx = list.indexOf(c.pick);
+    if (idx > -1) list.splice(idx, 1);
+    if (room.recent.length) room.recent.pop();
+    room.current = null;
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "draw" || msg.type === "reroll") {
+    if (!isTurn) return "还没轮到你抽题";
+    const pick = String(msg.pick || "").trim().slice(0, 500);
+    const qtype = msg.qtype === "dare" ? "dare" : "truth";
+    if (!pick) return "题目为空";
+
+    if (msg.type === "reroll") {
+      if (!room.current) return "当前没有可重抽的题目";
+      const c = room.current;
+      const oldList = room.used[c.type];
+      const oi = oldList.indexOf(c.pick);
+      if (oi > -1) oldList.splice(oi, 1);
+      if (room.recent.length) room.recent.pop();
+      if (room.log.length && room.log[room.log.length - 1].round === c.round) room.log.pop();
+      room.used[qtype].push(pick);
+      room.recent.push(qtype);
+      if (room.recent.length > 4) room.recent.shift();
+      room.current = { pick, type: qtype, byId: player.id, round: c.round };
+      room.log.push({ round: c.round, type: qtype, text: pick, byId: player.id, name: player.name });
+    } else {
+      room.used[qtype].push(pick);
+      room.recent.push(qtype);
+      if (room.recent.length > 4) room.recent.shift();
+      room.round += 1;
+      room.current = { pick, type: qtype, byId: player.id, round: room.round };
+      room.log.push({ round: room.round, type: qtype, text: pick, byId: player.id, name: player.name });
+    }
+    if (room.log.length > 60) room.log = room.log.slice(-60);
+    broadcastState();
+    return null;
+  }
+  return null;
+}
+
+/* ---------------- 访客端 ---------------- */
+function onlineJoin() {
+  const code = (document.getElementById("onCode").value || "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) {
+    setOnlineStatus("请输入 6 位房间码");
+    return;
+  }
+  if (typeof Peer === "undefined") {
+    setOnlineStatus("联机组件还没有加载好，请刷新页面重试");
+    return;
+  }
+  online.closedByMe = false;
+  online.resuming = false;
+  online.role = "guest";
+  online.code = code;
+  online.myName = onlineName("小熊");
+  online.myGender = online.myGender === "boy" ? "boy" : "girl";
+  online.myId = randomId();
+  online.room = null;
+  online.lastCurrentKey = null;
+  online.retryCount = 0;
+  setOnlineStatus("");
+  saveOnlineSession();
+  startGuestPeer(false);
+}
+
+function startGuestPeer(isResume) {
+  destroyPeer();
+  online.joining = true;
+  setWaitStatus(isResume ? "正在恢复房间连接…" : "正在连接房主…");
+  renderOnline();
+  const peer = new Peer(undefined, PEER_CONFIG);
+  online.peer = peer;
+  peer.on("open", () => {
+    if (online.peer !== peer) return;
+    connectToHostPeer(peer);
+  });
+  peer.on("disconnected", () => {
+    if (online.peer === peer && !peer.destroyed) {
+      try { peer.reconnect(); } catch (e) {}
+    }
+  });
+  peer.on("error", err => {
+    if (online.peer !== peer) return;
+    if (err && err.type === "peer-unavailable") {
+      failGuestConnect("房间码不存在或房主不在线，检查一下再试");
+    } else if (err && err.type === "network") {
+      setWaitStatus("网络波动，正在重连…");
+    }
+  });
+  clearTimeout(online.joinTimeout);
+  online.joinTimeout = setTimeout(() => {
+    if (online.active && online.role === "guest" && online.joining) {
+      failGuestConnect("连接超时，房主的网络可能不稳定，请重试");
+    }
+  }, 12000);
+}
+
+function connectToHostPeer(peer) {
+  const conn = peer.connect(PEER_PREFIX + online.code, { reliable: true });
+  online.conn = conn;
+  conn.on("open", () => {
+    if (online.conn !== conn) return;
+    conn.send({ type: "hello", playerId: online.myId, name: online.myName, gender: online.myGender });
+  });
+  conn.on("data", data => {
+    if (online.conn !== conn) return;
+    try { handleGuestMessage(data); } catch (e) {}
+  });
+  conn.on("close", () => {
+    if (online.conn !== conn) return;
+    online.conn = null;
+    if (online.active && online.role === "guest" && !online.closedByMe) {
+      showTip("与房主的连接断开了，正在重连…");
+      scheduleGuestReconnect();
+    }
+  });
+  conn.on("error", () => {});
+}
+
+function handleGuestMessage(msg) {
+  if (!msg || !msg.type) return;
+  if (msg.type === "state") {
+    clearTimeout(online.joinTimeout);
+    online.joining = false;
+    online.retryCount = 0;
+    online.room = msg.state;
+    saveOnlineSession();
+    renderOnline();
+    return;
+  }
+  if (msg.type === "error") {
+    showTip(msg.message || "操作失败");
+    return;
+  }
+  if (msg.type === "closed") {
+    clearTimeout(online.joinTimeout);
+    online.room = null;
+    online.joining = false;
+    online.role = null;
+    online.code = null;
+    online.myId = null;
+    online.lastCurrentKey = null;
+    clearOnlineSession();
+    destroyPeer();
+    if (online.active) {
+      showTip(msg.message || "房主已离开房间");
+      renderOnline();
+    }
+    return;
+  }
+}
+
+function failGuestConnect(text) {
+  clearTimeout(online.joinTimeout);
+  online.joining = false;
+  online.retryCount = 0;
+  const wasResuming = online.resuming;
+  online.resuming = false;
+  online.role = null;
+  online.code = null;
+  online.myId = null;
+  online.room = null;
+  destroyPeer();
+  clearOnlineSession();
+  if (wasResuming) {
+    closeOnline();
+    return;
+  }
+  if (online.active) {
+    setOnlineStatus(text);
+    renderOnline();
+  }
+}
+
+function scheduleGuestReconnect() {
+  if (online.role !== "guest" || !online.code) return;
+  if (online.retryCount >= 8) {
+    online.joining = false;
+    online.role = null;
+    online.code = null;
+    online.room = null;
+    clearOnlineSession();
+    destroyPeer();
+    setOnlineStatus("重连失败，请返回后重新加入房间");
+    renderOnline();
+    return;
+  }
+  online.retryCount += 1;
+  online.joining = true;
+  setWaitStatus("与房主断开，正在第 " + online.retryCount + " 次重连…");
+  online.retryTimer = setTimeout(() => {
+    if (!online.active || online.role !== "guest") return;
+    startGuestPeer(false);
+  }, 1500);
+}
+
+function sendToHost(msg) {
+  if (online.role === "host") {
+    const err = hostApplyAction(online.myId, msg);
+    if (err) showTip(err);
+    return !err;
+  }
+  if (!online.conn || !online.conn.open) {
+    showTip("与房主的连接断开了，正在重连…");
+    return false;
+  }
+  try {
+    online.conn.send(msg);
+    return true;
+  } catch (e) {
+    showTip("发送失败，请重试");
+    return false;
+  }
+}
+
+function leaveOnline() {
+  online.closedByMe = true;
+  clearTimeout(online.retryTimer);
+  clearTimeout(online.joinTimeout);
+  if (online.role === "host") {
+    if (online.conn && online.conn.open) {
+      try { online.conn.send({ type: "closed", message: "房主已离开房间" }); } catch (e) {}
+    }
+  } else if (online.role === "guest") {
+    if (online.conn && online.conn.open) {
+      try { online.conn.send({ type: "leave" }); } catch (e) {}
+    }
+  }
+  destroyPeer();
+  online.room = null;
+  online.joining = false;
+  online.role = null;
+  online.code = null;
+  online.myId = null;
+  online.lastCurrentKey = null;
+  clearOnlineSession();
+  closeOnline();
+}
+
+/* ---------------- 界面渲染 ---------------- */
+function renderOnline() {
+  if (!online.active) return;
+  const lobby = document.getElementById("online-lobby");
+  const wait = document.getElementById("online-wait");
+  const roomEl = document.getElementById("online-room");
+  const room = online.room;
+
+  if (!room) {
+    if (online.role === "guest" && online.joining) {
+      lobby.classList.add("hidden");
+      wait.classList.remove("hidden");
+      roomEl.classList.add("hidden");
+      document.getElementById("waitCode").innerText = online.code || "------";
+      document.getElementById("waitStatus").innerText = online.statusText || "正在连接房主…";
+      return;
+    }
+    lobby.classList.remove("hidden");
+    wait.classList.add("hidden");
+    roomEl.classList.add("hidden");
+    return;
+  }
+
+  if (room.status !== "playing") {
+    lobby.classList.add("hidden");
+    wait.classList.remove("hidden");
+    roomEl.classList.add("hidden");
+    document.getElementById("waitCode").innerText = room.code;
+    if (online.role === "host") {
+      document.getElementById("waitStatus").innerText = online.statusText || "已连接，等待对方加入…";
+    }
+    return;
+  }
+
+  lobby.classList.add("hidden");
+  wait.classList.add("hidden");
+  roomEl.classList.remove("hidden");
+
+  const other = room.players.find(p => p.id !== online.myId);
+  const isTurn = room.turnId === online.myId;
+  const turnPlayer = room.players.find(p => p.id === room.turnId) || room.players[0];
+
+  document.getElementById("roomCodeInline").innerText = room.code;
+  const connEl = document.getElementById("onlineConn");
+  connEl.innerText = "已连接";
+  connEl.className = "room-conn on";
+
+  document.getElementById("onPlayers").innerHTML = room.players.map(p => {
+    const cls = ["op-chip"];
+    if (p.id === room.turnId) cls.push("active");
+    if (p.id === online.myId) cls.push("me");
+    if (!p.online) cls.push("offline");
+    if (p.gender === "boy") cls.push("boy-av");
+    const sub = p.gender === "girl" ? "女生" : "男生";
+    return `<span class="${cls.join(" ")}"><span class="op-av"></span><span>${escapeHtml(p.name)}</span><span class="op-sub">${sub}${p.online ? "" : " · 离线"}</span></span>`;
+  }).join("");
+
+  const banner = document.getElementById("onTurn");
+  banner.className = "turn-banner";
+  const peerOffline = other && !other.online;
+  if (peerOffline) {
+    banner.classList.add("offline");
+    banner.innerText = "对方暂时掉线，等待 TA 重连…";
+  } else if (isTurn) {
+    banner.classList.add("mine");
+    banner.innerText = room.current ? "轮到你了 · 完成这题后点「轮到对方」" : "轮到你了，点骰子抽题吧";
+  } else {
+    banner.innerText = `轮到 ${turnPlayer.name} 抽题，等 TA 行动…`;
+  }
+
+  const info = scaleInfo(room.scale);
+  const slider = document.getElementById("oScaleSlider");
+  slider.value = room.scale;
+  slider.style.setProperty("--p", ((room.scale - 1) / 3 * 100) + "%");
+  document.getElementById("oScaleValue").innerText = info.name;
+  document.getElementById("oScaleDesc").innerText = info.desc;
+  document.querySelectorAll("#online-room .scale-labels span").forEach(el => {
+    const lv = Number(el.dataset.lv);
+    el.classList.toggle("active", lv <= room.scale);
+    el.classList.toggle("current", lv === room.scale);
+  });
+
+  const g = turnPlayer.gender;
+  document.getElementById("oRestTruth").innerText = onlineRemain(g, "truth");
+  document.getElementById("oRestDare").innerText = onlineRemain(g, "dare");
+
+  const rollBtn = document.getElementById("oRollBtn");
+  rollBtn.classList.toggle("waiting", !isTurn || peerOffline);
+
+  const cur = room.current;
+  const key = cur ? `${cur.round}|${cur.byId}|${cur.type}|${cur.pick}` : "";
+  if (cur) {
+    document.getElementById("oTypeLabel").classList.remove("hidden");
+    document.getElementById("oTypeDot").className = "dot " + (cur.type === "truth" ? "dot-truth" : "dot-dare");
+    document.getElementById("oTypeText").innerText = cur.type === "truth" ? "真心话" : "大冒险";
+    const back = document.getElementById("oCardBack");
+    back.className = "card-face card-back " + (cur.type === "truth" ? "truth" : "dare");
+    back.innerText = cur.pick;
+    const copyBtn = document.getElementById("oCopyBtn");
+    copyBtn.classList.remove("hidden", "copied");
+    document.getElementById("oCopyBtnText").innerText = "复制题目";
+    if (online.lastCurrentKey !== key) {
+      const card = document.getElementById("oQuestionCard");
+      card.classList.remove("flip");
+      void card.offsetWidth;
+      card.classList.add("flip");
+      if (online.lastCurrentKey !== null) playSound(cur.type);
+    }
+  } else {
+    document.getElementById("oQuestionCard").classList.remove("flip");
+    document.getElementById("oTypeLabel").classList.add("hidden");
+    document.getElementById("oCopyBtn").classList.add("hidden");
+    document.getElementById("oTypeDot").className = "dot";
+    document.getElementById("oTypeText").innerText = "";
+    document.getElementById("oCardBack").innerText = "";
+    document.getElementById("oCardFront").innerText = isTurn ? "点击骰子开始抽题" : `等待 ${turnPlayer.name} 抽题…`;
+  }
+  online.lastCurrentKey = cur ? key : null;
+
+  const logBox = document.getElementById("oLogBox");
+  logBox.innerHTML = room.log.map(item => {
+    const dotCls = item.type === "truth" ? "dot-truth" : "dot-dare";
+    const who = item.name ? escapeHtml(item.name) + " · " : "";
+    return `<div class="log-item"><span class="dot ${dotCls}"></span><span>${who}第 ${item.round} 轮 ${item.type === "truth" ? "真心话" : "大冒险"}：${escapeHtml(item.text)}</span></div>`;
+  }).join("");
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+/* ---------------- 抽题逻辑 ---------------- */
+function onlineRemain(gender, type) {
+  const room = online.room;
+  if (!room) return 0;
+  const pool = DEFAULT_MERGED.pool[gender][type];
+  const lvs = DEFAULT_MERGED.levels[gender][type];
+  const used = room.used[type] || [];
+  let n = 0;
+  for (let i = 0; i < pool.length; i++) {
+    if (lvs[i] <= room.scale && !used.includes(pool[i])) n++;
+  }
+  return n;
+}
+
+function onlinePick(gender, type, exclude) {
+  const room = online.room;
+  const pool = DEFAULT_MERGED.pool[gender][type];
+  const lvs = DEFAULT_MERGED.levels[gender][type];
+  const used = room.used[type] || [];
+  const rest = pool.filter((q, i) => lvs[i] <= room.scale && !used.includes(q) && q !== exclude);
+  if (!rest.length) return null;
+  return rest[Math.floor(Math.random() * rest.length)];
+}
+
+function onlineChooseType(gender, exclude) {
+  const room = online.room;
+  const other = t => (t === "truth" ? "dare" : "truth");
+  const remain = t => {
+    const pool = DEFAULT_MERGED.pool[gender][t];
+    const lvs = DEFAULT_MERGED.levels[gender][t];
+    const used = room.used[t] || [];
+    let n = 0;
+    for (let i = 0; i < pool.length; i++) {
+      if (lvs[i] <= room.scale && !used.includes(pool[i]) && pool[i] !== exclude) n++;
+    }
+    return n;
+  };
+  let type = Math.random() < 0.5 ? "truth" : "dare";
+  const recent = room.recent || [];
+  if (recent.length >= 2) {
+    const last = recent[recent.length - 1];
+    if (recent[recent.length - 2] === last) {
+      const alt = other(last);
+      if (remain(alt) > 0 && Math.random() < 0.8) type = alt;
+    }
+  }
+  if (remain(type) === 0) {
+    const alt = other(type);
+    if (remain(alt) > 0) type = alt;
+  }
+  return type;
+}
+
+function shakeRollBtn(id) {
+  const btn = document.getElementById(id);
+  btn.classList.remove("shake");
+  void btn.offsetWidth;
+  btn.classList.add("shake");
+  setTimeout(() => btn.classList.remove("shake"), 450);
+}
+
+function onlineRoll() {
+  const room = online.room;
+  if (!room || room.status !== "playing") return;
+  if (room.turnId !== online.myId) {
+    showTip("还没轮到你，等对方抽完再掷骰子");
+    return;
+  }
+  const me = room.players.find(p => p.id === online.myId);
+  if (!me) return;
+  if (onlineRemain(me.gender, "truth") === 0 && onlineRemain(me.gender, "dare") === 0) {
+    showTip("当前尺度下的题目已经抽完，可以调高今晚尺度或清空记录");
+    return;
+  }
+  const type = onlineChooseType(me.gender, null);
+  const pick = onlinePick(me.gender, type, null);
+  if (!pick) {
+    showTip("当前尺度下的题目已经抽完，可以调高今晚尺度或清空记录");
+    return;
+  }
+  if (sendToHost({ type: "draw", qtype: type, pick })) shakeRollBtn("oRollBtn");
+}
+
+function onlineReroll() {
+  const room = online.room;
+  if (!room || room.status !== "playing") return;
+  if (room.turnId !== online.myId) {
+    showTip("只有抽题的人可以重抽");
+    return;
+  }
+  if (!room.current) {
+    showTip("当前没有可重抽的题目");
+    return;
+  }
+  const me = room.players.find(p => p.id === online.myId);
+  const cur = room.current;
+  const other = t => (t === "truth" ? "dare" : "truth");
+  const excludeOf = t => (t === cur.type ? cur.pick : null);
+  const avail = t => {
+    const pool = DEFAULT_MERGED.pool[me.gender][t];
+    const lvs = DEFAULT_MERGED.levels[me.gender][t];
+    const used = room.used[t] || [];
+    const ex = excludeOf(t);
+    let n = 0;
+    for (let i = 0; i < pool.length; i++) {
+      if (lvs[i] <= room.scale && !used.includes(pool[i]) && pool[i] !== ex) n++;
+    }
+    return n;
+  };
+  let type = Math.random() < 0.5 ? "truth" : "dare";
+  if (avail(type) === 0) {
+    const alt = other(type);
+    if (avail(alt) > 0) type = alt;
+  }
+  const pick = onlinePick(me.gender, type, excludeOf(type));
+  if (!pick) {
+    showTip("当前尺度下没有可重抽的题目了");
+    return;
+  }
+  if (sendToHost({ type: "reroll", qtype: type, pick })) shakeRollBtn("oRollBtn");
+}
+
+function onlineSkip() {
+  const room = online.room;
+  if (!room || room.status !== "playing") return;
+  if (room.turnId !== online.myId) {
+    showTip("只有抽题的人可以跳过");
+    return;
+  }
+  if (!room.current) {
+    showTip("当前没有可跳过的题目");
+    return;
+  }
+  sendToHost({ type: "skip" });
+}
+
+function onlinePass() {
+  const room = online.room;
+  if (!room || room.status !== "playing") return;
+  if (room.turnId !== online.myId) {
+    showTip("只有抽题的人可以切换轮次");
+    return;
+  }
+  const other = room.players.find(p => p.id !== online.myId);
+  if (other && !other.online) {
+    showTip("对方暂时离线，等 TA 回来再切换轮次");
+    return;
+  }
+  sendToHost({ type: "pass" });
+}
+
+function onlineResetGame() {
+  const room = online.room;
+  if (!room || room.status !== "playing") return;
+  if (!confirm("确定清空这一局的全部记录吗？")) return;
+  sendToHost({ type: "resetGame" });
+}
+
+function onlineSetScale(v) {
+  v = Math.max(1, Math.min(4, Number(v) || 1));
+  const room = online.room;
+  if (!room || room.status !== "playing") return;
+  if (room.scale === v) {
+    renderOnline();
+    return;
+  }
+  if (online.role === "host") {
+    const err = hostApplyAction(online.myId, { type: "scale", value: v });
+    if (err) showTip(err);
+  } else {
+    room.scale = v;
+    renderOnline();
+    if (online.conn && online.conn.open) {
+      try { online.conn.send({ type: "scale", value: v }); } catch (e) {}
+    }
+  }
+}
+
+function onOnlineScaleInput(val) {
+  onlineSetScale(val);
+}
+
+/* ---------------- 复制 ---------------- */
+function copyText(text, onDone) {
+  const fallback = () => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      if (ok) onDone();
+      else showTip("复制失败，请手动长按复制");
+    } catch (e) {
+      showTip("复制失败，请手动长按复制");
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onDone).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function copyRoomCode() {
+  if (!online.room) return;
+  copyText(online.room.code, () => {
+    const btn = document.getElementById("copyCodeBtn");
+    btn.innerText = "已复制房间码";
+    setTimeout(() => { btn.innerText = "复制房间码"; }, 1400);
+  });
+}
+
+function onlineCopyQuestion() {
+  if (!online.room || !online.room.current) {
+    showTip("还没有抽到题目");
+    return;
+  }
+  copyText(online.room.current.pick, () => {
+    const btn = document.getElementById("oCopyBtn");
+    btn.classList.add("copied");
+    document.getElementById("oCopyBtnText").innerText = "已复制";
+    setTimeout(() => {
+      btn.classList.remove("copied");
+      document.getElementById("oCopyBtnText").innerText = "复制题目";
+    }, 1400);
+  });
+}
+
+/* ---------------- 断线/刷新恢复 ---------------- */
+function tryResumeOnlineSession() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(ONLINE_SESSION_KEY) || "null"); } catch (e) {}
+  if (!saved || !saved.code || !saved.role) return;
+  if (!canUseOnline() || typeof Peer === "undefined") return;
+
+  online.active = true;
+  online.role = saved.role;
+  online.code = saved.code;
+  online.myId = saved.playerId || randomId();
+  online.myName = saved.name || "小鹿";
+  online.myGender = saved.gender === "boy" ? "boy" : "girl";
+  online.closedByMe = false;
+  online.lastCurrentKey = null;
+  online.statusText = "";
+  document.getElementById("page-gender").classList.add("hidden");
+  document.getElementById("page-game").classList.add("hidden");
+  document.getElementById("page-online").classList.remove("hidden");
+  document.body.classList.add("gender-mode");
+
+  if (saved.role === "host") {
+    let snap = null;
+    try { snap = JSON.parse(localStorage.getItem(ONLINE_HOST_KEY) || "null"); } catch (e) {}
+    if (snap && snap.code === saved.code && Array.isArray(snap.players) && snap.players.length) {
+      online.room = snap;
+      if (online.room.players[0]) online.myId = online.room.players[0].id;
+      online.room.players.forEach(p => { p.online = p.id === online.myId; });
+    } else {
+      online.room = freshRoom(saved.code, { id: online.myId, name: online.myName, gender: online.myGender });
+    }
+    online.resuming = false;
+    online.joining = false;
+    saveOnlineSession();
+    saveHostSnapshot();
+    startHostPeer();
+    renderOnline();
+  } else {
+    online.resuming = true;
+    online.joining = true;
+    online.room = null;
+    online.retryCount = 0;
+    startGuestPeer(true);
+  }
+}
+
+load();
+renderPage();
+tryResumeOnlineSession();
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
