@@ -330,6 +330,24 @@ body.gender-mode .header-title{opacity:0;}
 #galleryViewerBody{display:flex;align-items:center;justify-content:center;border-radius:16px;overflow:hidden;background:#1d1620;min-height:120px;max-height:62vh;}
 #galleryViewerBody img,#galleryViewerBody video{max-width:100%;max-height:62vh;display:block;}
 .gallery-viewer-name{font-size:12px;color:#a2748c;margin:8px 0 12px;text-align:center;word-break:break-all;}
+.gallery-status{font-size:11px;color:#c2558c;min-height:14px;}
+.gallery-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
+.gallery-act{font-size:12px;padding:9px 6px;white-space:nowrap;text-align:center;}
+.btn-gallery-upload{position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;padding:9px 6px;white-space:nowrap;border-radius:999px;}
+.btn-gallery-upload input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0;}
+.camera-modal{width:100%;max-width:380px;padding:16px;}
+.camera-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.camera-title{font-size:16px;font-weight:bold;color:#c2558c;letter-spacing:.5px;}
+.camera-close{padding:6px 14px;font-size:12px;flex:none;}
+.camera-stage{position:relative;border-radius:18px;overflow:hidden;background:#1d1620;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;}
+#cameraPreview{width:100%;height:100%;object-fit:cover;display:block;background:#1d1620;}
+.camera-hint{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));text-align:center;line-height:1.5;}
+.camera-timer{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;letter-spacing:1px;}
+.camera-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;}
+.camera-side{padding:9px 12px;font-size:12px;flex:none;}
+.camera-shutter{flex:1;padding:12px 16px;font-size:15px;font-weight:bold;background:linear-gradient(135deg,#ff7fb0,#c084fc);color:#fff;border:none;}
+.camera-shutter.recording{background:linear-gradient(135deg,#ff5a7a,#ff2e63);}
+.camera-tip{font-size:11px;color:#a2748c;margin-top:10px;text-align:center;line-height:1.5;}
 </style>
 </head>
 <body>
@@ -532,12 +550,17 @@ body.gender-mode .header-title{opacity:0;}
       <div class="card">
         <div class="flex-between" style="align-items:center;gap:10px;">
           <div class="title" style="margin-bottom:0;">联机图库</div>
-          <label class="btn btn-outline btn-gallery-upload">
-            上传图片/视频
+          <span class="gallery-status" id="galleryStatus"></span>
+        </div>
+        <p class="gallery-tip">双方都能拍照、录像或上传图片视频，会实时同步到对方图库，最多保存 30 个文件</p>
+        <div class="gallery-actions">
+          <button class="btn btn-outline gallery-act" type="button" onclick="openCamera('photo')">拍照</button>
+          <button class="btn btn-outline gallery-act" type="button" onclick="openCamera('video')">录像</button>
+          <label class="btn btn-outline btn-gallery-upload gallery-act">
+            上传文件
             <input type="file" id="galleryFileInput" accept="image/*,video/*" onchange="onlineUploadMedia(event)">
           </label>
         </div>
-        <p class="gallery-tip">双方都能上传，图片和视频会实时同步到对方图库，最多保存 30 个文件</p>
         <div id="galleryGrid" class="gallery-grid"></div>
       </div>
 
@@ -744,6 +767,25 @@ body.gender-mode .header-title{opacity:0;}
       <div id="galleryViewerBody"></div>
       <div class="gallery-viewer-name" id="galleryViewerName"></div>
       <button class="btn" style="width:100%;" type="button" onclick="closeGalleryViewer()">关闭</button>
+    </div>
+  </div>
+
+  <div id="cameraModal" class="modal-wrap hidden" onclick="if(event.target===this)closeCamera()">
+    <div class="modal camera-modal">
+      <div class="camera-head">
+        <span class="camera-title" id="cameraTitle">拍照</span>
+        <button class="btn btn-outline camera-close" type="button" onclick="closeCamera()">关闭</button>
+      </div>
+      <div class="camera-stage">
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <div class="camera-timer hidden" id="cameraTimer">00:00</div>
+        <div class="camera-hint" id="cameraHint">正在打开摄像头…</div>
+      </div>
+      <div class="camera-controls">
+        <button class="btn btn-outline camera-side" type="button" id="cameraSwitchBtn" onclick="switchCameraFacing()">切换镜头</button>
+        <button class="btn camera-shutter" type="button" id="cameraShutter" onclick="cameraAction()">拍照</button>
+      </div>
+      <p class="camera-tip" id="cameraTip">首次使用需要允许相机权限；视频录制最长 30 秒，会自动压缩后同步给对方</p>
     </div>
   </div>
 
@@ -2807,6 +2849,8 @@ let online = {
   media: {},
   mediaInbox: {},
   fetchAt: {},
+  localUploads: {},
+  deletedIds: new Set(),
   sending: new Set(),
   sendChain: Promise.resolve(),
   viewerId: null
@@ -2866,6 +2910,7 @@ function closeOnline() {
   clearTimeout(online.retryTimer);
   clearTimeout(online.joinTimeout);
   destroyPeer();
+  resetGalleryLocal();
   online.active = false;
   online.room = null;
   online.role = null;
@@ -2932,12 +2977,18 @@ function freshRoom(code, hostPlayer) {
 }
 
 function resetGalleryLocal() {
+  closeCamera();
+  clearTimeout(mediaRetryTimer);
+  mediaRetryTimer = null;
   online.media = {};
   online.mediaInbox = {};
   online.fetchAt = {};
+  online.localUploads = {};
+  online.deletedIds = new Set();
   online.sending = new Set();
   online.sendChain = Promise.resolve();
   closeGalleryViewer();
+  showGalleryStatus("");
 }
 
 function destroyPeer() {
@@ -3178,8 +3229,7 @@ function hostApplyAction(playerId, msg) {
   if (msg.type === "galleryDelete") {
     const id = String(msg.id || "");
     if (Array.isArray(room.gallery)) room.gallery = room.gallery.filter(i => i.id !== id);
-    delete online.media[id];
-    if (online.viewerId === id) closeGalleryViewer();
+    purgeGalleryItem(id);
     broadcastState();
     return null;
   }
@@ -3350,7 +3400,7 @@ function startGuestPeer(isResume) {
 }
 
 function connectToHostPeer(peer) {
-  const conn = peer.connect(PEER_PREFIX + online.code, { reliable: true });
+  const conn = peer.connect(PEER_PREFIX + online.code, { reliable: true, serialization: "json" });
   online.conn = conn;
   conn.on("open", () => {
     if (online.conn !== conn) return;
@@ -3502,29 +3552,79 @@ function leaveOnline() {
 }
 
 /* ---------------- 联机图库（图片/视频 P2P 传输） ---------------- */
+const MEDIA_CHUNK = 12000;
+const MEDIA_MAX_CHUNKS = 3000;
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+let mediaRetryTimer = null;
+
+function showGalleryStatus(text) {
+  const el = document.getElementById("galleryStatus");
+  if (el) el.innerText = text || "";
+}
+
 function readFileDataURL(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ""));
     reader.onerror = () => reject(new Error("read error"));
+    reader.onabort = () => reject(new Error("read abort"));
     reader.readAsDataURL(file);
   });
 }
 
+function guessMediaKind(file) {
+  const type = String(file.type || "").toLowerCase();
+  const name = String(file.name || "");
+  if (type.startsWith("image/")) return "image";
+  if (type.startsWith("video/")) return "video";
+  if (/\.(mp4|mov|m4v|webm|3gp|3g2|mkv|avi|ogv|ts|flv)$/i.test(name)) return "video";
+  if (/\.(jpe?g|png|gif|webp|bmp|heic|heif|avif)$/i.test(name)) return "image";
+  return "";
+}
+
+function guessMimeByExt(name, kind) {
+  const n = String(name || "").toLowerCase();
+  if (kind === "video") {
+    if (/\.mov$/.test(n)) return "video/quicktime";
+    if (/\.webm$/.test(n)) return "video/webm";
+    if (/\.3gp$/.test(n)) return "video/3gpp";
+    if (/\.m4v$/.test(n)) return "video/x-m4v";
+    return "video/mp4";
+  }
+  if (/\.png$/.test(n)) return "image/png";
+  if (/\.gif$/.test(n)) return "image/gif";
+  if (/\.webp$/.test(n)) return "image/webp";
+  if (/\.heic$/.test(n)) return "image/heic";
+  if (/\.heif$/.test(n)) return "image/heif";
+  return "image/jpeg";
+}
+
+function normalizedMediaFile(file, kind) {
+  const t = String(file.type || "").toLowerCase();
+  if ((kind === "video" && t.startsWith("video/")) || (kind === "image" && t.startsWith("image/"))) return file;
+  try {
+    return new Blob([file], { type: guessMimeByExt(file.name, kind) });
+  } catch (e) {
+    return file;
+  }
+}
+
 async function prepareImageDataURL(file) {
-  const raw = await readFileDataURL(file);
-  if (file.type === "image/gif" || raw.length <= 1600000) return raw;
+  const type = String(file.type || "").toLowerCase();
+  if (type === "image/gif" || file.size <= 900 * 1024) return await readFileDataURL(file);
+  const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((resolve, reject) => {
       const im = new Image();
       im.onload = () => resolve(im);
       im.onerror = () => reject(new Error("img"));
-      im.src = raw;
+      im.src = url;
     });
     let w = img.naturalWidth || img.width;
     let h = img.naturalHeight || img.height;
-    if (!w || !h) return raw;
-    const max = 1400;
+    if (!w || !h) throw new Error("size");
+    const max = 1600;
     const ratio = Math.min(1, max / Math.max(w, h));
     w = Math.max(1, Math.round(w * ratio));
     h = Math.max(1, Math.round(h * ratio));
@@ -3535,10 +3635,11 @@ async function prepareImageDataURL(file) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
-    const compressed = canvas.toDataURL("image/jpeg", 0.78);
-    return compressed.length < raw.length ? compressed : raw;
+    return canvas.toDataURL("image/jpeg", 0.8);
   } catch (e) {
-    return raw;
+    return await readFileDataURL(file);
+  } finally {
+    try { URL.revokeObjectURL(url); } catch (e) {}
   }
 }
 
@@ -3546,22 +3647,25 @@ async function onlineUploadMedia(ev) {
   const input = ev.target;
   const file = input.files && input.files[0];
   input.value = "";
-  if (!file || !online.room || online.room.status !== "playing") return;
-  const isImg = String(file.type || "").startsWith("image/");
-  const isVid = String(file.type || "").startsWith("video/");
-  if (!isImg && !isVid) {
+  if (!file) return;
+  const room = online.room;
+  if (!room || room.status !== "playing") {
+    showTip("等双方都进入房间后再上传吧");
+    return;
+  }
+  const kind = guessMediaKind(file);
+  if (!kind) {
     showTip("只支持上传图片或视频文件");
     return;
   }
-  if (isVid && file.size > 8 * 1024 * 1024) {
-    showTip("视频请控制在 8MB 以内再上传");
+  if (kind === "video" && file.size > MAX_VIDEO_BYTES) {
+    showTip("视频请控制在 20MB 以内；更长的视频可以用「录像」直接录一段");
     return;
   }
-  if (isImg && file.size > 12 * 1024 * 1024) {
-    showTip("图片请控制在 12MB 以内再上传");
+  if (kind === "image" && file.size > MAX_IMAGE_BYTES) {
+    showTip("图片请控制在 15MB 以内再上传");
     return;
   }
-  const room = online.room;
   if (!Array.isArray(room.gallery)) room.gallery = [];
   if (room.gallery.length >= 30) {
     showTip("图库最多保存 30 个文件，先删除一些再上传吧");
@@ -3571,73 +3675,137 @@ async function onlineUploadMedia(ev) {
     showTip("与对方连接断开了，正在重连，稍后再试");
     return;
   }
+  showGalleryStatus("正在处理文件…");
   try {
-    const dataUrl = isImg ? await prepareImageDataURL(file) : await readFileDataURL(file);
-    if (!online.room || online.room !== room) return;
-    const id = "m" + randomId();
-    const item = {
-      id,
-      kind: isImg ? "image" : "video",
-      name: String(file.name || (isImg ? "图片" : "视频")).slice(0, 80),
-      byId: online.myId,
-      byName: online.myName || "我",
-      ts: Date.now()
-    };
-    online.media[id] = dataUrl;
-    if (online.role === "host") {
-      room.gallery.push(item);
-      broadcastState();
-      queueMediaSend(id, dataUrl);
-    } else {
-      if (!sendToHost({ type: "galleryAdd", item })) {
-        delete online.media[id];
-        return;
-      }
-      room.gallery.push(item);
-      queueMediaSend(id, dataUrl);
+    const src = normalizedMediaFile(file, kind);
+    const dataUrl = kind === "image" ? await prepareImageDataURL(src) : await readFileDataURL(src);
+    if (!dataUrl || !/^data:(image|video)\//.test(dataUrl)) throw new Error("bad data");
+    if (!online.room || online.room.status !== "playing") {
+      showGalleryStatus("");
+      return;
     }
-    renderGallery();
+    sendPreparedMedia(kind, file.name || (kind === "video" ? "视频" : "图片"), dataUrl);
   } catch (e) {
+    showGalleryStatus("");
     showTip("读取文件失败，请换一个小一点的文件重试");
   }
 }
 
-function queueMediaSend(id, dataUrl) {
+function sendPreparedMedia(kind, name, dataUrl) {
+  const room = online.room;
+  if (!room || room.status !== "playing") {
+    showTip("等双方都进入房间后再上传吧");
+    return;
+  }
+  if (!Array.isArray(room.gallery)) room.gallery = [];
+  if (room.gallery.length >= 30) {
+    showTip("图库最多保存 30 个文件，先删除一些再上传吧");
+    return;
+  }
+  if (!online.conn || !online.conn.open) {
+    showTip("与对方连接断开了，正在重连，稍后再试");
+    return;
+  }
+  if (!dataUrl || !/^data:(image|video)\//.test(dataUrl)) {
+    showTip("文件读取失败，请换一个文件重试");
+    return;
+  }
+  if (dataUrl.length > 30 * 1024 * 1024) {
+    showTip("文件太大了，换一个小一点的吧");
+    return;
+  }
+  const id = "m" + randomId();
+  const item = {
+    id,
+    kind: kind === "video" ? "video" : "image",
+    name: String(name || (kind === "video" ? "视频" : "图片")).slice(0, 80),
+    byId: online.myId,
+    byName: online.myName || "我",
+    ts: Date.now()
+  };
+  online.deletedIds.delete(id);
+  online.media[id] = dataUrl;
+  if (online.role === "host") {
+    room.gallery.push(item);
+    broadcastState();
+    queueMediaSend(id, dataUrl, true);
+  } else {
+    if (!sendToHost({ type: "galleryAdd", item })) {
+      delete online.media[id];
+      showGalleryStatus("");
+      return;
+    }
+    queueMediaSend(id, dataUrl, true);
+  }
+  showGalleryStatus("正在同步给 TA…");
+  renderGallery();
+}
+
+function queueMediaSend(id, dataUrl, isLocal) {
+  if (!id || !dataUrl) return;
+  if (isLocal) online.localUploads[id] = { confirmed: online.role === "host", sent: false, createdAt: Date.now() };
   online.sendChain = (online.sendChain || Promise.resolve()).then(async () => {
-    if (!dataUrl) return;
+    if (online.deletedIds.has(id)) return;
     online.sending.add(id);
     try {
       await sendMediaChunks(id, dataUrl);
     } finally {
       online.sending.delete(id);
+      if (isLocal) {
+        const lu = online.localUploads[id];
+        if (lu) lu.sent = true;
+        showGalleryStatus("");
+        renderGallery();
+      }
     }
   }).catch(() => {
     online.sending.delete(id);
+    if (isLocal) {
+      const lu = online.localUploads[id];
+      if (lu) lu.sent = true;
+    }
   });
 }
 
+async function waitConnBuffer(conn, limit) {
+  const dc = conn && conn.dataChannel;
+  if (!dc) return;
+  let guard = 0;
+  while (conn.open && dc.bufferedAmount > limit && guard < 400) {
+    guard += 1;
+    await new Promise(r => setTimeout(r, 25));
+  }
+}
+
 async function sendMediaChunks(id, dataUrl) {
-  const CHUNK = 36000;
-  const total = Math.ceil(dataUrl.length / CHUNK);
+  const total = Math.ceil(dataUrl.length / MEDIA_CHUNK);
   for (let seq = 0; seq < total; seq++) {
+    if (online.deletedIds.has(id)) return;
     const conn = online.conn;
     if (!conn || !conn.open) return;
-    const chunk = dataUrl.slice(seq * CHUNK, (seq + 1) * CHUNK);
+    await waitConnBuffer(conn, 200000);
+    if (!online.conn || !online.conn.open) return;
+    if (online.deletedIds.has(id)) return;
+    const chunk = dataUrl.slice(seq * MEDIA_CHUNK, (seq + 1) * MEDIA_CHUNK);
     const ok = sendToConn(conn, { type: "mediaChunk", id, seq, total, chunk });
     if (!ok) return;
-    if (seq % 4 === 3) await new Promise(r => setTimeout(r, 12));
+    if (seq % 10 === 9) await new Promise(r => setTimeout(r, 0));
   }
 }
 
 function sendStoredMedia(id) {
-  if (!id || online.sending.has(id)) return;
+  if (!id) return;
+  const room = online.room;
+  const exists = room && Array.isArray(room.gallery) && room.gallery.some(i => i.id === id);
+  if (!exists) return;
   const dataUrl = online.media[id];
   if (!dataUrl) return;
-  queueMediaSend(id, dataUrl);
+  if (online.sending.has(id)) return;
+  queueMediaSend(id, dataUrl, false);
 }
 
 function requestMedia(id) {
-  if (!id || online.media[id] || online.mediaInbox[id]) return;
+  if (!id || online.media[id] || online.localUploads[id]) return;
   const now = Date.now();
   if (online.fetchAt[id] && now - online.fetchAt[id] < 4000) return;
   const conn = online.conn;
@@ -3649,35 +3817,69 @@ function requestMedia(id) {
 function requestMissingMedia() {
   const room = online.room;
   if (!room || !Array.isArray(room.gallery)) return;
+  if (!online.conn || !online.conn.open) return;
+  const now = Date.now();
+  let pending = false;
   room.gallery.forEach(item => {
-    if (!online.media[item.id] && !online.mediaInbox[item.id]) requestMedia(item.id);
+    if (online.media[item.id] || online.localUploads[item.id]) return;
+    const inbox = online.mediaInbox[item.id];
+    if (inbox) {
+      if (now - (inbox.updatedAt || inbox.startedAt || 0) < 2200) {
+        pending = true;
+        return;
+      }
+      delete online.mediaInbox[item.id];
+    }
+    if (online.fetchAt[item.id] && now - online.fetchAt[item.id] < 4000) {
+      pending = true;
+      return;
+    }
+    online.fetchAt[item.id] = now;
+    sendToConn(online.conn, { type: "galleryFetch", id: item.id });
+    pending = true;
   });
+  if (pending) scheduleMediaRetry();
+}
+
+function scheduleMediaRetry() {
+  clearTimeout(mediaRetryTimer);
+  mediaRetryTimer = setTimeout(() => {
+    if (!online.active || !online.room || online.room.status !== "playing") return;
+    requestMissingMedia();
+  }, 2400);
 }
 
 function receiveMediaChunk(msg) {
   const id = String(msg.id || "").replace(/[^a-zA-Z0-9]/g, "");
-  const total = Number(msg.total);
-  const seq = Number(msg.seq);
+  const total = Number(msg.total) | 0;
+  const seq = Number(msg.seq) | 0;
   const chunk = typeof msg.chunk === "string" ? msg.chunk : "";
-  if (!id || !total || total > 2000 || seq < 0 || seq >= total || !chunk) return;
+  if (!id || !total || total > MEDIA_MAX_CHUNKS || seq < 0 || seq >= total || !chunk) return;
+  const room = online.room;
+  const exists = room && Array.isArray(room.gallery) && room.gallery.some(i => i.id === id);
+  if (!exists) {
+    delete online.mediaInbox[id];
+    return;
+  }
   let inbox = online.mediaInbox[id];
   if (!inbox || inbox.total !== total) {
-    inbox = online.mediaInbox[id] = { total, parts: new Array(total), count: 0 };
+    inbox = online.mediaInbox[id] = { total, parts: new Array(total), count: 0, startedAt: Date.now(), updatedAt: Date.now() };
+  } else if (seq === 0) {
+    inbox.parts = new Array(total);
+    inbox.count = 0;
   }
+  inbox.updatedAt = Date.now();
   if (inbox.parts[seq] === undefined) {
     inbox.parts[seq] = chunk;
     inbox.count += 1;
   }
   if (inbox.count >= total) {
-    const dataUrl = inbox.parts.join("");
+    let dataUrl = "";
+    try { dataUrl = inbox.parts.join(""); } catch (e) { dataUrl = ""; }
     delete online.mediaInbox[id];
-    if (dataUrl.startsWith("data:image/") || dataUrl.startsWith("data:video/")) {
-      const room = online.room;
-      const exists = room && Array.isArray(room.gallery) && room.gallery.some(i => i.id === id);
-      if (exists) {
-        online.media[id] = dataUrl;
-        renderGallery();
-      }
+    if (/^data:(image|video)\//.test(dataUrl)) {
+      online.media[id] = dataUrl;
+      renderGallery();
     }
   }
 }
@@ -3688,8 +3890,33 @@ function renderGallery() {
   const room = online.room;
   const items = room && Array.isArray(room.gallery) ? room.gallery : [];
   const ids = new Set(items.map(i => i.id));
-  Object.keys(online.media).forEach(k => { if (!ids.has(k)) delete online.media[k]; });
+  if (!online.localUploads) online.localUploads = {};
+  Object.keys(online.localUploads).forEach(k => {
+    const lu = online.localUploads[k];
+    if (!lu) { delete online.localUploads[k]; return; }
+    if (ids.has(k)) {
+      lu.confirmed = true;
+      if (lu.sent) {
+        delete online.localUploads[k];
+        return;
+      }
+    }
+    if (!ids.has(k) && (lu.confirmed || Date.now() - (lu.createdAt || 0) > 15000)) {
+      delete online.media[k];
+      delete online.mediaInbox[k];
+      delete online.fetchAt[k];
+      delete online.localUploads[k];
+      online.deletedIds.add(k);
+      if (online.viewerId === k) closeGalleryViewer();
+    }
+  });
+  Object.keys(online.media).forEach(k => { if (!ids.has(k) && !online.localUploads[k]) delete online.media[k]; });
+  Object.keys(online.mediaInbox).forEach(k => { if (!ids.has(k)) delete online.mediaInbox[k]; });
+  Object.keys(online.fetchAt).forEach(k => { if (!ids.has(k)) delete online.fetchAt[k]; });
   if (online.viewerId && !ids.has(online.viewerId)) closeGalleryViewer();
+  const renderKey = items.map(i => i.id + ":" + (online.media[i.id] ? "1" : "0")).join(",");
+  if (grid.dataset.key === renderKey) return;
+  grid.dataset.key = renderKey;
   grid.innerHTML = "";
   if (!items.length) {
     const empty = document.createElement("div");
@@ -3794,13 +4021,21 @@ function closeGalleryViewer() {
   online.viewerId = null;
 }
 
+function purgeGalleryItem(id) {
+  delete online.media[id];
+  delete online.mediaInbox[id];
+  delete online.fetchAt[id];
+  delete online.localUploads[id];
+  if (id) online.deletedIds.add(id);
+  if (online.viewerId === id) closeGalleryViewer();
+}
+
 function onlineDeleteMedia(id) {
   const room = online.room;
   if (!room || !Array.isArray(room.gallery)) return;
   if (!confirm("确定从联机图库删除这个文件吗？")) return;
   room.gallery = room.gallery.filter(i => i.id !== id);
-  delete online.media[id];
-  if (online.viewerId === id) closeGalleryViewer();
+  purgeGalleryItem(id);
   if (online.role === "host") {
     broadcastState();
   } else {
@@ -3808,6 +4043,306 @@ function onlineDeleteMedia(id) {
     renderGallery();
   }
 }
+
+/* ---------------- 拍照 / 录像模块 ---------------- */
+let cameraState = {
+  mode: null,
+  session: 0,
+  stream: null,
+  facing: "environment",
+  recorder: null,
+  chunks: [],
+  timer: null,
+  startedAt: 0,
+  hasAudio: false
+};
+
+function formatSec(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+
+function stampName() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
+function openCamera(mode) {
+  const room = online.room;
+  if (!room || room.status !== "playing") {
+    showTip("等双方都进入房间后再拍照或录像吧");
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showTip("当前浏览器无法直接调用摄像头，请确认使用 HTTPS 打开页面，或改用「上传文件」");
+    return;
+  }
+  closeCamera();
+  cameraState.mode = mode === "video" ? "video" : "photo";
+  cameraState.chunks = [];
+  cameraState.hasAudio = false;
+  document.getElementById("cameraModal").classList.remove("hidden");
+  document.getElementById("cameraHint").innerText = "正在打开摄像头…";
+  document.getElementById("cameraTimer").classList.add("hidden");
+  document.getElementById("cameraTimer").innerText = cameraState.mode === "video" ? "● 00:00 / 00:30" : "00:00";
+  setCameraUI();
+  startCameraStream();
+}
+
+function setCameraUI() {
+  const isVideo = cameraState.mode === "video";
+  const rec = cameraState.recorder;
+  const title = document.getElementById("cameraTitle");
+  const shutter = document.getElementById("cameraShutter");
+  const hint = document.getElementById("cameraHint");
+  const timer = document.getElementById("cameraTimer");
+  const sw = document.getElementById("cameraSwitchBtn");
+  if (title) title.innerText = isVideo ? "录制视频" : "拍照";
+  if (shutter) {
+    shutter.innerText = isVideo ? (rec ? "停止录制" : "开始录制") : "拍照";
+    shutter.classList.toggle("recording", !!rec);
+  }
+  if (hint && cameraState.stream) {
+    hint.innerText = isVideo
+      ? (rec ? "正在录制…最长 30 秒，点停止结束" : "点击开始录制，最长 30 秒")
+      : "对准想拍的内容，点击下方按钮拍照";
+  }
+  if (timer) timer.classList.toggle("hidden", !rec);
+  if (sw) {
+    sw.disabled = !!rec;
+    sw.style.opacity = rec ? ".5" : "";
+  }
+}
+
+function stopCameraTracks() {
+  const s = cameraState.stream;
+  cameraState.stream = null;
+  if (s) {
+    try { s.getTracks().forEach(t => t.stop()); } catch (e) {}
+  }
+}
+
+async function startCameraStream() {
+  const token = ++cameraState.session;
+  stopCameraTracks();
+  const isVideo = cameraState.mode === "video";
+  const videoCfg = {
+    facingMode: cameraState.facing,
+    width: { ideal: isVideo ? 1280 : 1920 },
+    height: { ideal: isVideo ? 720 : 1440 }
+  };
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: isVideo, video: videoCfg });
+  } catch (e1) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoCfg });
+    } catch (e2) {
+      stream = null;
+    }
+  }
+  if (token !== cameraState.session || !cameraState.mode) {
+    if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} }
+    return;
+  }
+  if (!stream) {
+    closeCamera();
+    showTip("打开摄像头失败：请允许相机" + (isVideo ? "和麦克风" : "") + "权限，或改用「上传文件」选择已有文件");
+    return;
+  }
+  cameraState.stream = stream;
+  cameraState.hasAudio = stream.getAudioTracks().length > 0;
+  const preview = document.getElementById("cameraPreview");
+  if (preview) {
+    preview.srcObject = stream;
+    preview.muted = true;
+    preview.setAttribute("playsinline", "");
+    try { await preview.play(); } catch (e) {}
+  }
+  setCameraUI();
+}
+
+function switchCameraFacing() {
+  if (cameraState.recorder) return;
+  cameraState.facing = cameraState.facing === "environment" ? "user" : "environment";
+  startCameraStream();
+}
+
+function cameraAction() {
+  if (!cameraState.mode) return;
+  if (cameraState.mode === "photo") {
+    capturePhoto();
+  } else if (cameraState.recorder) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function capturePhoto() {
+  const preview = document.getElementById("cameraPreview");
+  const w = preview ? preview.videoWidth : 0;
+  const h = preview ? preview.videoHeight : 0;
+  if (!w || !h) {
+    showTip("摄像头还没有准备好，稍等一下再拍");
+    return;
+  }
+  const max = 1600;
+  const ratio = Math.min(1, max / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * ratio));
+  const ch = Math.max(1, Math.round(h * ratio));
+  const canvas = document.createElement("canvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d");
+  if (cameraState.facing === "user") {
+    ctx.translate(cw, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(preview, 0, 0, cw, ch);
+  let dataUrl = "";
+  try { dataUrl = canvas.toDataURL("image/jpeg", 0.82); } catch (e) { dataUrl = ""; }
+  if (!dataUrl) {
+    showTip("拍照失败，请重试");
+    return;
+  }
+  const name = "拍照_" + stampName() + ".jpg";
+  closeCamera();
+  sendPreparedMedia("image", name, dataUrl);
+}
+
+function pickRecorderMime() {
+  if (typeof MediaRecorder === "undefined") return "";
+  const list = ["video/mp4;codecs=h264,aac", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus", "video/webm"];
+  for (let i = 0; i < list.length; i++) {
+    try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+  }
+  return "";
+}
+
+function startRecording() {
+  if (typeof MediaRecorder === "undefined" || !cameraState.stream) {
+    showTip("当前浏览器不支持录制视频，请改用「上传文件」选择视频");
+    return;
+  }
+  const mime = pickRecorderMime();
+  let rec = null;
+  try {
+    const opts = { videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 };
+    if (mime) opts.mimeType = mime;
+    rec = new MediaRecorder(cameraState.stream, opts);
+  } catch (e) {
+    try { rec = new MediaRecorder(cameraState.stream); } catch (e2) { rec = null; }
+  }
+  if (!rec) {
+    showTip("当前浏览器不支持录制视频，请改用「上传文件」选择视频");
+    return;
+  }
+  cameraState.chunks = [];
+  cameraState.recorder = rec;
+  cameraState.startedAt = Date.now();
+  rec.ondataavailable = ev => {
+    if (ev.data && ev.data.size > 0) cameraState.chunks.push(ev.data);
+  };
+  rec.onerror = () => {
+    showTip("录制出错了，请重试");
+    stopRecording();
+  };
+  rec.onstop = () => finishRecording();
+  try {
+    rec.start(1000);
+  } catch (e) {
+    cameraState.recorder = null;
+    showTip("开始录制失败，请重试");
+    return;
+  }
+  const timerEl = document.getElementById("cameraTimer");
+  if (timerEl) timerEl.innerText = "● 00:00 / 00:30";
+  clearInterval(cameraState.timer);
+  cameraState.timer = setInterval(() => {
+    const sec = Math.floor((Date.now() - cameraState.startedAt) / 1000);
+    const el = document.getElementById("cameraTimer");
+    if (el) el.innerText = "● " + formatSec(sec) + " / 00:30";
+    if (sec >= 30) stopRecording();
+  }, 250);
+  setCameraUI();
+}
+
+function stopRecording() {
+  const rec = cameraState.recorder;
+  clearInterval(cameraState.timer);
+  cameraState.timer = null;
+  if (!rec) return;
+  try {
+    if (rec.state !== "inactive") rec.stop();
+    else finishRecording();
+  } catch (e) {
+    finishRecording();
+  }
+}
+
+function finishRecording() {
+  const rec = cameraState.recorder;
+  if (!rec) return;
+  cameraState.recorder = null;
+  const chunks = cameraState.chunks.slice();
+  cameraState.chunks = [];
+  let type = String(rec.mimeType || (chunks[0] && chunks[0].type) || "video/webm").split(";")[0];
+  if (!type || type === "application/octet-stream") type = "video/webm";
+  const blob = new Blob(chunks, { type });
+  if (!blob.size) {
+    showTip("没有录到内容，请重试");
+    setCameraUI();
+    return;
+  }
+  if (blob.size > MAX_VIDEO_BYTES) {
+    showTip("录制的视频太大了，缩短一点再录");
+    setCameraUI();
+    return;
+  }
+  const ext = type.indexOf("mp4") >= 0 ? ".mp4" : ".webm";
+  const name = "录像_" + stampName() + ext;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = String(reader.result || "");
+    closeCamera();
+    sendPreparedMedia("video", name, dataUrl);
+  };
+  reader.onerror = () => {
+    showTip("读取录制内容失败，请重试");
+    setCameraUI();
+  };
+  reader.readAsDataURL(blob);
+}
+
+function closeCamera() {
+  cameraState.session += 1;
+  clearInterval(cameraState.timer);
+  cameraState.timer = null;
+  const rec = cameraState.recorder;
+  cameraState.recorder = null;
+  if (rec) {
+    rec.ondataavailable = null;
+    rec.onstop = null;
+    rec.onerror = null;
+    try { if (rec.state !== "inactive") rec.stop(); } catch (e) {}
+  }
+  cameraState.chunks = [];
+  stopCameraTracks();
+  cameraState.mode = null;
+  const modal = document.getElementById("cameraModal");
+  if (modal) modal.classList.add("hidden");
+  const preview = document.getElementById("cameraPreview");
+  if (preview) {
+    try { preview.pause(); preview.srcObject = null; } catch (e) {}
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (online.active && online.room && online.room.status === "playing") requestMissingMedia();
+});
 
 /* ---------------- 界面渲染 ---------------- */
 function renderOnline() {
@@ -4323,7 +4858,7 @@ tryResumeOnlineSession();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js?v=3").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=4").catch(() => {});
   });
 }
 </script>

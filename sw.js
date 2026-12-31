@@ -1,5 +1,5 @@
 // Mist PWA Service Worker：缓存页面外壳，弱网或离线时可打开
-const CACHE = "mist-shell-v3";
+const CACHE = "mist-shell-v4";
 const ROOT = new URL("./", self.location.href).href;
 const ASSETS = [
   ROOT,
