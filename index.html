@@ -281,6 +281,23 @@ body.gender-mode .header-title{opacity:0;}
 .shake{animation:shake .45s ease-in-out;}
 @keyframes shake{0%{transform:rotate(-10deg)}25%{transform:rotate(10deg)}50%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}100%{transform:rotate(0)}}
 .icon{width:18px;height:18px;stroke-width:2;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.discuss-panel{margin-top:14px;padding:14px;border-radius:18px;background:rgba(255,255,255,.72);border:1px solid rgba(255,150,195,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.discuss-head{display:flex;flex-direction:column;gap:3px;margin-bottom:10px;}
+.discuss-title{font-size:14px;font-weight:bold;color:#8a3a62;letter-spacing:.4px;}
+.discuss-sub{font-size:12px;color:#a86b88;line-height:1.5;}
+.discuss-list{display:flex;flex-direction:column;gap:8px;max-height:180px;overflow-y:auto;margin-bottom:10px;}
+.discuss-empty{font-size:12px;color:#b08a9c;text-align:center;padding:8px 0;}
+.reply-item{display:flex;flex-direction:column;gap:3px;align-items:flex-start;}
+.reply-item.mine{align-items:flex-end;}
+.reply-meta{font-size:11px;color:#a2748c;padding:0 4px;}
+.reply-bubble{max-width:86%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#fff;border:1px solid rgba(255,150,195,.28);font-size:13px;line-height:1.55;color:#5e3a4c;word-break:break-word;white-space:pre-wrap;}
+.reply-item.mine .reply-bubble{border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,#ff8fb8,#c084fc);color:#fff;border-color:transparent;}
+.discuss-input-row{display:flex;gap:8px;align-items:center;}
+.discuss-input-row input{flex:1;min-width:0;padding:10px 12px;font-size:13px;border-radius:12px;border:1px solid rgba(255,150,195,.45);background:rgba(255,255,255,.85);color:#5e3a4c;font-family:inherit;}
+.discuss-input-row input:focus{outline:none;border-color:#ff6f9c;box-shadow:0 0 0 3px rgba(255,111,156,.16);}
+.btn-reply{padding:10px 16px;font-size:13px;flex:none;background:linear-gradient(135deg,#ff7fb0,#c084fc);color:#fff;border:none;box-shadow:0 8px 16px rgba(255,120,170,.28);}
+.btn-vote{width:100%;margin-top:10px;padding:10px;font-size:13px;border-color:rgba(255,111,156,.5);color:#c2417a;}
+.btn-vote.voted{background:linear-gradient(135deg,#ff8fb8,#c084fc);border-color:transparent;color:#fff;}
 </style>
 </head>
 <body>
@@ -459,6 +476,18 @@ body.gender-mode .header-title{opacity:0;}
             <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg>
             <span id="oCopyBtnText">复制题目</span>
           </button>
+        </div>
+        <div class="discuss-panel hidden" id="oDiscuss">
+          <div class="discuss-head">
+            <span class="discuss-title">在线回复 · 一起讨论</span>
+            <span class="discuss-sub" id="oDiscussHint">抽出题目后，可以让对方回答</span>
+          </div>
+          <div class="discuss-list" id="oDiscussList"></div>
+          <div class="discuss-input-row">
+            <input type="text" id="oReplyInput" maxlength="200" placeholder="写下你的回答或讨论…" onkeydown="if(event.key==='Enter'){event.preventDefault();onlineSendReply();}">
+            <button class="btn btn-reply" type="button" onclick="onlineSendReply()">发送</button>
+          </div>
+          <button class="btn btn-outline btn-vote" type="button" id="oVoteBtn" onclick="onlineVoteEnd()">投票结束此题</button>
         </div>
         <div class="action-row">
           <button class="btn btn-outline" type="button" onclick="onlineSkip()">跳过</button>
@@ -1563,26 +1592,64 @@ const RAW_POOL = {
     }
 };
 
+const FEMALE_FIT_RE = /(胸|丝袜|美腿|内衣|裙子|高跟鞋|乳房|胸罩|下面.{0,4}(湿|流水)|湿透|好湿|多湿|变湿|弄湿|舔湿|湿了|湿着|被你.{0,5}(操|干|内射|进入|弄|玩|按|插|填满|操哭|干哭|撕|压|摸|舔|扇|调教|使用|绑|塞|灌|射|欺负|掀|吐)|射给我|射在我|射进我|射到体内|在我体内射|灌满我|填满我|夹着精液|含着精液|坐上去|主动坐|骑上去|骑在|腿夹|用胸|胸夹|穿什么被你|穿什么被我|穿着.{0,8}被你|掀起来干|撕丝袜|丝袜蒙|把我.{0,6}(弄湿|玩到|干到|操到|操哭|干哭|哭|腿软|失神|喷|高潮|填满|按在|抱在|压|绑|蒙上|眼睛蒙|使用)|求你(操|干|弄|插|射给|射在|射进)|我是你的.{0,4}(精液便器|肉便器|母狗)|叫床|娇喘|腿张开|掰开|用舌头.{0,4}把我|想被(你)?(操|干|弄|内射|进入))/;
+const MALE_FIT_RE = /(硬了|好硬|多硬|最硬|变硬|而硬|勃起|打飞机|撸管|被我.{0,5}(操|干|内射|进入|弄|按|插|填满|操哭|干哭|玩|射|舔|摸|压|使用|调到|操到|干到|弄到|玩到)|我(想|要|在|会|每天|来)?(操|干|上|插|射|内射|进入|弄|玩|按|抱|压|填满)(你|她)|把你(操|干|内射|填满|弄脏|玩坏|按|抱起来|压|弄哭|操哭|干哭)|射(在|进|到)(你|她)|射给(你|她)|灌满你|内射你|弄脏你|想上你|我想上你|把精液(射|灌|涂).{0,3}你|抽插的动作|做抽插|对着镜头.{0,4}(撸|打飞机|抽插)|含着我精液|含着我的精液|求我(操|干|弄)你|求我操|用最下贱的语气求我|想怎么操你|怎么操你|怎么干你|把你当.{0,6}便器)/;
+
+function questionGenderFit(q) {
+  const s = String(q || "");
+  const f = FEMALE_FIT_RE.test(s);
+  const m = MALE_FIT_RE.test(s);
+  if (f && m) return /被我|我(想|要|在|会|每天|来)?(操|干|上|插|射|内射)/.test(s) ? "boy" : "girl";
+  if (f) return "girl";
+  if (m) return "boy";
+  return "both";
+}
+
 function mergePools(src) {
   const out = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
   const lv = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
-  ["girl", "boy"].forEach(g => {
-    ["truth", "dare"].forEach(t => {
-      const seen = new Set();
-      const list = [];
-      const levels = [];
-      VERSIONS.forEach(v => {
+  ["truth", "dare"].forEach(t => {
+    const all = [];
+    const levelMap = new Map();
+    VERSIONS.forEach(v => {
+      ["girl", "boy"].forEach(g => {
         const arr = (src[g] && src[g][v] && src[g][v][t]) || [];
         arr.forEach(q => {
-          if (!seen.has(q)) {
-            seen.add(q);
-            list.push(q);
-            levels.push(VERSION_LEVEL[v]);
+          if (!levelMap.has(q)) {
+            all.push(q);
+            levelMap.set(q, VERSION_LEVEL[v]);
+          } else {
+            levelMap.set(q, Math.min(levelMap.get(q), VERSION_LEVEL[v]));
           }
         });
       });
-      out[g][t] = list;
-      lv[g][t] = levels;
+    });
+    all.forEach(q => {
+      const fit = questionGenderFit(q);
+      const l = levelMap.get(q);
+      if (fit !== "boy") { out.girl[t].push(q); lv.girl[t].push(l); }
+      if (fit !== "girl") { out.boy[t].push(q); lv.boy[t].push(l); }
+    });
+  });
+  return { pool: out, levels: lv };
+}
+
+function filterPoolByGender(pool, levels) {
+  const out = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
+  const lv = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
+  ["truth", "dare"].forEach(t => {
+    ["girl", "boy"].forEach(g => {
+      const arr = (pool[g] && pool[g][t]) || [];
+      const lvs = (levels && levels[g] && levels[g][t]) || [];
+      const seen = new Set();
+      arr.forEach((q, i) => {
+        if (seen.has(q)) return;
+        const fit = questionGenderFit(q);
+        if (fit !== "both" && fit !== g) return;
+        seen.add(q);
+        out[g][t].push(q);
+        lv[g][t].push(lvs[i] || 2);
+      });
     });
   });
   return { pool: out, levels: lv };
@@ -1646,6 +1713,9 @@ function load() {
           state.pool = merged.pool;
           state.levels = merged.levels;
         }
+        const cleaned = filterPoolByGender(state.pool, state.levels);
+        state.pool = cleaned.pool;
+        state.levels = cleaned.levels;
       }
       if (parsed.used) {
         if (Array.isArray(parsed.used.truth)) {
@@ -2519,6 +2589,33 @@ function hostApplyAction(playerId, msg) {
   const player = room.players.find(p => p.id === playerId);
   if (!player) return "房间身份已失效";
 
+  if (msg.type === "reply") {
+    if (!room.current) return "当前没有题目，先抽一道题吧";
+    const text = String(msg.text || "").trim().slice(0, 200);
+    if (!text) return "回复内容不能为空";
+    const cur = room.current;
+    if (!Array.isArray(cur.replies)) cur.replies = [];
+    cur.replies.push({ id: randomId(), byId: player.id, name: player.name, text, ts: Date.now() });
+    if (cur.replies.length > 50) cur.replies = cur.replies.slice(-50);
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "voteEnd") {
+    if (!room.current) return "当前没有题目可以结束";
+    const cur = room.current;
+    if (!Array.isArray(cur.votes)) cur.votes = [];
+    if (cur.votes.includes(player.id)) return "你已经投过票了，等对方也投票就会结束此题";
+    cur.votes.push(player.id);
+    if (room.players.length >= 2 && room.players.every(p => cur.votes.includes(p.id))) {
+      const other = room.players.find(p => p.id !== room.turnId);
+      if (other) room.turnId = other.id;
+      room.current = null;
+    }
+    broadcastState();
+    return null;
+  }
+
   if (msg.type === "scale") {
     const v = Number(msg.value);
     if (v >= 1 && v <= 4) {
@@ -2581,14 +2678,14 @@ function hostApplyAction(playerId, msg) {
       room.used[qtype].push(pick);
       room.recent.push(qtype);
       if (room.recent.length > 4) room.recent.shift();
-      room.current = { pick, type: qtype, byId: player.id, round: c.round };
+      room.current = { pick, type: qtype, byId: player.id, round: c.round, replies: [], votes: [] };
       room.log.push({ round: c.round, type: qtype, text: pick, byId: player.id, name: player.name });
     } else {
       room.used[qtype].push(pick);
       room.recent.push(qtype);
       if (room.recent.length > 4) room.recent.shift();
       room.round += 1;
-      room.current = { pick, type: qtype, byId: player.id, round: room.round };
+      room.current = { pick, type: qtype, byId: player.id, round: room.round, replies: [], votes: [] };
       room.log.push({ round: room.round, type: qtype, text: pick, byId: player.id, name: player.name });
     }
     if (room.log.length > 60) room.log = room.log.slice(-60);
@@ -2899,6 +2996,7 @@ function renderOnline() {
     const copyBtn = document.getElementById("oCopyBtn");
     copyBtn.classList.remove("hidden", "copied");
     document.getElementById("oCopyBtnText").innerText = "复制题目";
+    renderDiscuss(cur);
     if (online.lastCurrentKey !== key) {
       const card = document.getElementById("oQuestionCard");
       card.classList.remove("flip");
@@ -2914,6 +3012,7 @@ function renderOnline() {
     document.getElementById("oTypeText").innerText = "";
     document.getElementById("oCardBack").innerText = "";
     document.getElementById("oCardFront").innerText = isTurn ? "点击骰子开始抽题" : `等待 ${turnPlayer.name} 抽题…`;
+    renderDiscuss(null);
   }
   online.lastCurrentKey = cur ? key : null;
 
@@ -2924,6 +3023,42 @@ function renderOnline() {
     return `<div class="log-item"><span class="dot ${dotCls}"></span><span>${who}第 ${item.round} 轮 ${item.type === "truth" ? "真心话" : "大冒险"}：${escapeHtml(item.text)}</span></div>`;
   }).join("");
   logBox.scrollTop = logBox.scrollHeight;
+}
+
+function renderDiscuss(cur) {
+  const panel = document.getElementById("oDiscuss");
+  const listEl = document.getElementById("oDiscussList");
+  const hintEl = document.getElementById("oDiscussHint");
+  const voteBtn = document.getElementById("oVoteBtn");
+  const room = online.room;
+  if (!panel) return;
+  if (!cur) {
+    panel.classList.add("hidden");
+    listEl.innerHTML = "";
+    return;
+  }
+  panel.classList.remove("hidden");
+  const replies = Array.isArray(cur.replies) ? cur.replies : [];
+  const votes = Array.isArray(cur.votes) ? cur.votes : [];
+  const drawer = room.players.find(p => p.id === cur.byId);
+  const drawerName = drawer ? drawer.name : "对方";
+  if (cur.type === "truth") {
+    hintEl.innerText = cur.byId === online.myId
+      ? "等对方回答你的真心话，也可以一起讨论"
+      : `由你来回答 ${drawerName} 的真心话，也可以一起讨论`;
+  } else {
+    hintEl.innerText = cur.byId === online.myId
+      ? "大冒险由你完成，细节可以一起讨论"
+      : `看 ${drawerName} 完成大冒险，也可以一起讨论`;
+  }
+  listEl.innerHTML = replies.length
+    ? replies.map(r => `<div class="reply-item${r.byId === online.myId ? " mine" : ""}"><div class="reply-meta">${escapeHtml(r.name)}</div><div class="reply-bubble">${escapeHtml(r.text)}</div></div>`).join("")
+    : `<div class="discuss-empty">还没有回复，写下第一句吧</div>`;
+  listEl.scrollTop = listEl.scrollHeight;
+  const voted = votes.includes(online.myId);
+  const total = room.players.length || 2;
+  voteBtn.innerText = voted ? `已投票，等待对方（${votes.length}/${total}）` : `投票结束此题（${votes.length}/${total}）`;
+  voteBtn.classList.toggle("voted", voted);
 }
 
 /* ---------------- 抽题逻辑 ---------------- */
@@ -3106,6 +3241,38 @@ function onlineSetScale(v) {
 
 function onOnlineScaleInput(val) {
   onlineSetScale(val);
+}
+
+function onlineSendReply() {
+  const room = online.room;
+  if (!room || room.status !== "playing" || !room.current) {
+    showTip("抽出题目后再回复哦");
+    return;
+  }
+  const input = document.getElementById("oReplyInput");
+  const text = (input.value || "").trim().slice(0, 200);
+  if (!text) {
+    showTip("先写点内容再发送");
+    return;
+  }
+  if (sendToHost({ type: "reply", text })) {
+    input.value = "";
+  }
+}
+
+function onlineVoteEnd() {
+  const room = online.room;
+  if (!room || room.status !== "playing" || !room.current) {
+    showTip("当前没有题目可以结束");
+    return;
+  }
+  const cur = room.current;
+  const votes = Array.isArray(cur.votes) ? cur.votes : [];
+  if (votes.includes(online.myId)) {
+    showTip("你已经投过票了，等对方也投票就会结束此题");
+    return;
+  }
+  sendToHost({ type: "voteEnd" });
 }
 
 /* ---------------- 复制 ---------------- */
