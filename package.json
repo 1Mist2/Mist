@@ -1,0 +1,12 @@
+{
+  "name": "mist-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mist 真心话大冒险：PWA + 零依赖联机服务",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
