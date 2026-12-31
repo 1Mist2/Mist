@@ -312,6 +312,24 @@ body.gender-mode .header-title{opacity:0;}
 .custom-tip{font-size:11px;line-height:1.5;color:#a2748c;margin-top:8px;}
 #customList{max-height:150px;overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px;}
 #customList .custom-empty{font-size:12px;color:#b08a9c;text-align:center;padding:8px 0;}
+.btn-gallery-upload{position:relative;overflow:hidden;cursor:pointer;font-size:12px;padding:8px 12px;white-space:nowrap;}
+.btn-gallery-upload input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0;}
+.gallery-tip{font-size:11px;color:#a2748c;margin:8px 0 10px;line-height:1.5;}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.gallery-empty{grid-column:1/-1;text-align:center;font-size:12px;color:#b08a9c;padding:14px 0;}
+.gallery-item{position:relative;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.82);box-shadow:0 4px 12px rgba(255,120,170,.12);}
+.gallery-thumb{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fdf3f8;cursor:pointer;}
+.gallery-thumb img,.gallery-thumb video{width:100%;height:100%;object-fit:cover;display:block;}
+.gallery-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45);background:rgba(0,0,0,.18);pointer-events:none;}
+.gallery-loading{font-size:11px;color:#a2748c;}
+.gallery-meta{display:flex;justify-content:space-between;gap:4px;padding:6px 7px;font-size:10px;color:#8a5b72;}
+.gallery-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.gallery-who{flex:none;color:#c2417a;}
+.gallery-del{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(255,255,255,.88);color:#c2417a;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12);}
+.gallery-viewer-modal{width:100%;max-width:380px;}
+#galleryViewerBody{display:flex;align-items:center;justify-content:center;border-radius:16px;overflow:hidden;background:#1d1620;min-height:120px;max-height:62vh;}
+#galleryViewerBody img,#galleryViewerBody video{max-width:100%;max-height:62vh;display:block;}
+.gallery-viewer-name{font-size:12px;color:#a2748c;margin:8px 0 12px;text-align:center;word-break:break-all;}
 </style>
 </head>
 <body>
@@ -512,6 +530,18 @@ body.gender-mode .header-title{opacity:0;}
       </div>
 
       <div class="card">
+        <div class="flex-between" style="align-items:center;gap:10px;">
+          <div class="title" style="margin-bottom:0;">联机图库</div>
+          <label class="btn btn-outline btn-gallery-upload">
+            上传图片/视频
+            <input type="file" id="galleryFileInput" accept="image/*,video/*" onchange="onlineUploadMedia(event)">
+          </label>
+        </div>
+        <p class="gallery-tip">双方都能上传，图片和视频会实时同步到对方图库，最多保存 30 个文件</p>
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </div>
+
+      <div class="card">
         <div class="title">记录</div>
         <div class="log" id="oLogBox"></div>
       </div>
@@ -706,6 +736,14 @@ body.gender-mode .header-title{opacity:0;}
       </div>
       <p class="app-version">Mist · 完整版 v3 · 统一题库 + 自定义题库</p>
       <button class="btn" style="margin-top:14px;width:100%;" onclick="closeSetting()">关闭</button>
+    </div>
+  </div>
+
+  <div id="galleryViewer" class="modal-wrap hidden" onclick="if(event.target===this)closeGalleryViewer()">
+    <div class="modal gallery-viewer-modal">
+      <div id="galleryViewerBody"></div>
+      <div class="gallery-viewer-name" id="galleryViewerName"></div>
+      <button class="btn" style="width:100%;" type="button" onclick="closeGalleryViewer()">关闭</button>
     </div>
   </div>
 
@@ -2765,7 +2803,13 @@ let online = {
   closedByMe: false,
   statusText: "",
   joining: false,
-  resuming: false
+  resuming: false,
+  media: {},
+  mediaInbox: {},
+  fetchAt: {},
+  sending: new Set(),
+  sendChain: Promise.resolve(),
+  viewerId: null
 };
 
 function canUseOnline() {
@@ -2882,8 +2926,18 @@ function freshRoom(code, hostPlayer) {
     recent: [],
     current: null,
     log: [],
+    gallery: [],
     custom: normalizeCustom(typeof state !== "undefined" ? state.custom : null)
   };
+}
+
+function resetGalleryLocal() {
+  online.media = {};
+  online.mediaInbox = {};
+  online.fetchAt = {};
+  online.sending = new Set();
+  online.sendChain = Promise.resolve();
+  closeGalleryViewer();
 }
 
 function destroyPeer() {
@@ -2926,6 +2980,7 @@ function onlineCreate() {
   online.lastCurrentKey = null;
   online.retryCount = 0;
   online.statusText = "正在创建房间…";
+  resetGalleryLocal();
   online.room = freshRoom(online.code, { id: online.myId, name: online.myName, gender: online.myGender });
   saveOnlineSession();
   saveHostSnapshot();
@@ -3002,6 +3057,8 @@ function hostResetToWaiting(msgText) {
   room.used = { truth: [], dare: [] };
   room.recent = [];
   room.log = [];
+  room.gallery = [];
+  resetGalleryLocal();
   saveHostSnapshot();
   renderOnline();
   setWaitStatus(msgText || "对方已退出，等待新伙伴加入…");
@@ -3047,6 +3104,7 @@ function handleHostMessage(conn, msg) {
     room.status = "playing";
     mergeRoomCustom(msg.custom);
     broadcastState();
+    requestMissingMedia();
     return;
   }
 
@@ -3063,6 +3121,16 @@ function handleHostMessage(conn, msg) {
   if (msg.type === "custom") {
     mergeRoomCustom(msg.custom);
     broadcastState();
+    return;
+  }
+
+  if (msg.type === "mediaChunk") {
+    receiveMediaChunk(msg);
+    return;
+  }
+
+  if (msg.type === "galleryFetch") {
+    sendStoredMedia(String(msg.id || ""));
     return;
   }
 
@@ -3087,6 +3155,34 @@ function hostApplyAction(playerId, msg) {
   if (!room) return "房间不存在";
   const player = room.players.find(p => p.id === playerId);
   if (!player) return "房间身份已失效";
+
+  if (msg.type === "galleryAdd") {
+    const it = msg.item || {};
+    const id = String(it.id || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
+    if (!id) return "图片信息无效";
+    if (!Array.isArray(room.gallery)) room.gallery = [];
+    if (room.gallery.some(x => x.id === id)) return null;
+    if (room.gallery.length >= 30) return "图库最多保存 30 个文件，先删除一些再上传吧";
+    room.gallery.push({
+      id,
+      kind: it.kind === "video" ? "video" : "image",
+      name: String(it.name || (it.kind === "video" ? "视频" : "图片")).slice(0, 80),
+      byId: player.id,
+      byName: player.name,
+      ts: Date.now()
+    });
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "galleryDelete") {
+    const id = String(msg.id || "");
+    if (Array.isArray(room.gallery)) room.gallery = room.gallery.filter(i => i.id !== id);
+    delete online.media[id];
+    if (online.viewerId === id) closeGalleryViewer();
+    broadcastState();
+    return null;
+  }
 
   if (msg.type === "reply") {
     if (!room.current) return "当前没有题目，先抽一道题吧";
@@ -3215,6 +3311,7 @@ function onlineJoin() {
   online.room = null;
   online.lastCurrentKey = null;
   online.retryCount = 0;
+  resetGalleryLocal();
   setOnlineStatus("");
   saveOnlineSession();
   startGuestPeer(false);
@@ -3283,6 +3380,15 @@ function handleGuestMessage(msg) {
     online.room = msg.state;
     saveOnlineSession();
     renderOnline();
+    requestMissingMedia();
+    return;
+  }
+  if (msg.type === "mediaChunk") {
+    receiveMediaChunk(msg);
+    return;
+  }
+  if (msg.type === "galleryFetch") {
+    sendStoredMedia(String(msg.id || ""));
     return;
   }
   if (msg.type === "error") {
@@ -3384,6 +3490,7 @@ function leaveOnline() {
     }
   }
   destroyPeer();
+  resetGalleryLocal();
   online.room = null;
   online.joining = false;
   online.role = null;
@@ -3392,6 +3499,314 @@ function leaveOnline() {
   online.lastCurrentKey = null;
   clearOnlineSession();
   closeOnline();
+}
+
+/* ---------------- 联机图库（图片/视频 P2P 传输） ---------------- */
+function readFileDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("read error"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function prepareImageDataURL(file) {
+  const raw = await readFileDataURL(file);
+  if (file.type === "image/gif" || raw.length <= 1600000) return raw;
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error("img"));
+      im.src = raw;
+    });
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (!w || !h) return raw;
+    const max = 1400;
+    const ratio = Math.min(1, max / Math.max(w, h));
+    w = Math.max(1, Math.round(w * ratio));
+    h = Math.max(1, Math.round(h * ratio));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const compressed = canvas.toDataURL("image/jpeg", 0.78);
+    return compressed.length < raw.length ? compressed : raw;
+  } catch (e) {
+    return raw;
+  }
+}
+
+async function onlineUploadMedia(ev) {
+  const input = ev.target;
+  const file = input.files && input.files[0];
+  input.value = "";
+  if (!file || !online.room || online.room.status !== "playing") return;
+  const isImg = String(file.type || "").startsWith("image/");
+  const isVid = String(file.type || "").startsWith("video/");
+  if (!isImg && !isVid) {
+    showTip("只支持上传图片或视频文件");
+    return;
+  }
+  if (isVid && file.size > 8 * 1024 * 1024) {
+    showTip("视频请控制在 8MB 以内再上传");
+    return;
+  }
+  if (isImg && file.size > 12 * 1024 * 1024) {
+    showTip("图片请控制在 12MB 以内再上传");
+    return;
+  }
+  const room = online.room;
+  if (!Array.isArray(room.gallery)) room.gallery = [];
+  if (room.gallery.length >= 30) {
+    showTip("图库最多保存 30 个文件，先删除一些再上传吧");
+    return;
+  }
+  if (!online.conn || !online.conn.open) {
+    showTip("与对方连接断开了，正在重连，稍后再试");
+    return;
+  }
+  try {
+    const dataUrl = isImg ? await prepareImageDataURL(file) : await readFileDataURL(file);
+    if (!online.room || online.room !== room) return;
+    const id = "m" + randomId();
+    const item = {
+      id,
+      kind: isImg ? "image" : "video",
+      name: String(file.name || (isImg ? "图片" : "视频")).slice(0, 80),
+      byId: online.myId,
+      byName: online.myName || "我",
+      ts: Date.now()
+    };
+    online.media[id] = dataUrl;
+    if (online.role === "host") {
+      room.gallery.push(item);
+      broadcastState();
+      queueMediaSend(id, dataUrl);
+    } else {
+      if (!sendToHost({ type: "galleryAdd", item })) {
+        delete online.media[id];
+        return;
+      }
+      room.gallery.push(item);
+      queueMediaSend(id, dataUrl);
+    }
+    renderGallery();
+  } catch (e) {
+    showTip("读取文件失败，请换一个小一点的文件重试");
+  }
+}
+
+function queueMediaSend(id, dataUrl) {
+  online.sendChain = (online.sendChain || Promise.resolve()).then(async () => {
+    if (!dataUrl) return;
+    online.sending.add(id);
+    try {
+      await sendMediaChunks(id, dataUrl);
+    } finally {
+      online.sending.delete(id);
+    }
+  }).catch(() => {
+    online.sending.delete(id);
+  });
+}
+
+async function sendMediaChunks(id, dataUrl) {
+  const CHUNK = 36000;
+  const total = Math.ceil(dataUrl.length / CHUNK);
+  for (let seq = 0; seq < total; seq++) {
+    const conn = online.conn;
+    if (!conn || !conn.open) return;
+    const chunk = dataUrl.slice(seq * CHUNK, (seq + 1) * CHUNK);
+    const ok = sendToConn(conn, { type: "mediaChunk", id, seq, total, chunk });
+    if (!ok) return;
+    if (seq % 4 === 3) await new Promise(r => setTimeout(r, 12));
+  }
+}
+
+function sendStoredMedia(id) {
+  if (!id || online.sending.has(id)) return;
+  const dataUrl = online.media[id];
+  if (!dataUrl) return;
+  queueMediaSend(id, dataUrl);
+}
+
+function requestMedia(id) {
+  if (!id || online.media[id] || online.mediaInbox[id]) return;
+  const now = Date.now();
+  if (online.fetchAt[id] && now - online.fetchAt[id] < 4000) return;
+  const conn = online.conn;
+  if (!conn || !conn.open) return;
+  online.fetchAt[id] = now;
+  sendToConn(conn, { type: "galleryFetch", id });
+}
+
+function requestMissingMedia() {
+  const room = online.room;
+  if (!room || !Array.isArray(room.gallery)) return;
+  room.gallery.forEach(item => {
+    if (!online.media[item.id] && !online.mediaInbox[item.id]) requestMedia(item.id);
+  });
+}
+
+function receiveMediaChunk(msg) {
+  const id = String(msg.id || "").replace(/[^a-zA-Z0-9]/g, "");
+  const total = Number(msg.total);
+  const seq = Number(msg.seq);
+  const chunk = typeof msg.chunk === "string" ? msg.chunk : "";
+  if (!id || !total || total > 2000 || seq < 0 || seq >= total || !chunk) return;
+  let inbox = online.mediaInbox[id];
+  if (!inbox || inbox.total !== total) {
+    inbox = online.mediaInbox[id] = { total, parts: new Array(total), count: 0 };
+  }
+  if (inbox.parts[seq] === undefined) {
+    inbox.parts[seq] = chunk;
+    inbox.count += 1;
+  }
+  if (inbox.count >= total) {
+    const dataUrl = inbox.parts.join("");
+    delete online.mediaInbox[id];
+    if (dataUrl.startsWith("data:image/") || dataUrl.startsWith("data:video/")) {
+      const room = online.room;
+      const exists = room && Array.isArray(room.gallery) && room.gallery.some(i => i.id === id);
+      if (exists) {
+        online.media[id] = dataUrl;
+        renderGallery();
+      }
+    }
+  }
+}
+
+function renderGallery() {
+  const grid = document.getElementById("galleryGrid");
+  if (!grid) return;
+  const room = online.room;
+  const items = room && Array.isArray(room.gallery) ? room.gallery : [];
+  const ids = new Set(items.map(i => i.id));
+  Object.keys(online.media).forEach(k => { if (!ids.has(k)) delete online.media[k]; });
+  if (online.viewerId && !ids.has(online.viewerId)) closeGalleryViewer();
+  grid.innerHTML = "";
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "gallery-empty";
+    empty.innerText = "还没有图片或视频，上传第一个吧";
+    grid.appendChild(empty);
+    return;
+  }
+  items.slice().reverse().forEach(item => {
+    const data = online.media[item.id];
+    const cell = document.createElement("div");
+    cell.className = "gallery-item";
+    const thumb = document.createElement("div");
+    thumb.className = "gallery-thumb";
+    if (data) {
+      if (item.kind === "image") {
+        const img = document.createElement("img");
+        img.src = data;
+        img.alt = item.name || "图片";
+        img.loading = "lazy";
+        thumb.appendChild(img);
+      } else {
+        const vid = document.createElement("video");
+        vid.src = data;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "metadata";
+        thumb.appendChild(vid);
+        const play = document.createElement("span");
+        play.className = "gallery-play";
+        play.innerText = "▶";
+        thumb.appendChild(play);
+      }
+      thumb.onclick = () => openGalleryViewer(item.id);
+    } else {
+      const loading = document.createElement("span");
+      loading.className = "gallery-loading";
+      loading.innerText = "同步中…";
+      thumb.appendChild(loading);
+    }
+    const meta = document.createElement("div");
+    meta.className = "gallery-meta";
+    const nm = document.createElement("span");
+    nm.className = "gallery-name";
+    nm.innerText = (item.kind === "video" ? "视频 · " : "图片 · ") + (item.name || "");
+    nm.title = item.name || "";
+    const who = document.createElement("span");
+    who.className = "gallery-who";
+    who.innerText = item.byId === online.myId ? "我" : (item.byName || "对方");
+    meta.append(nm, who);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "gallery-del";
+    del.innerText = "×";
+    del.title = "删除";
+    del.onclick = ev => { ev.stopPropagation(); onlineDeleteMedia(item.id); };
+    cell.append(thumb, meta, del);
+    grid.appendChild(cell);
+  });
+}
+
+function openGalleryViewer(id) {
+  const room = online.room;
+  const item = room && Array.isArray(room.gallery) ? room.gallery.find(i => i.id === id) : null;
+  if (!item) return;
+  const data = online.media[id];
+  if (!data) {
+    showTip("文件还在同步中，稍等一下再看");
+    requestMedia(id);
+    return;
+  }
+  online.viewerId = id;
+  const body = document.getElementById("galleryViewerBody");
+  body.innerHTML = "";
+  if (item.kind === "video") {
+    const v = document.createElement("video");
+    v.src = data;
+    v.controls = true;
+    v.playsInline = true;
+    v.autoplay = true;
+    body.appendChild(v);
+  } else {
+    const img = document.createElement("img");
+    img.src = data;
+    img.alt = item.name || "图片";
+    body.appendChild(img);
+  }
+  document.getElementById("galleryViewerName").innerText =
+    `${item.kind === "video" ? "视频" : "图片"} · ${item.name || ""} · 来自 ${item.byId === online.myId ? "我" : (item.byName || "对方")}`;
+  document.getElementById("galleryViewer").classList.remove("hidden");
+}
+
+function closeGalleryViewer() {
+  const el = document.getElementById("galleryViewer");
+  if (el) el.classList.add("hidden");
+  const body = document.getElementById("galleryViewerBody");
+  if (body) {
+    const v = body.querySelector("video");
+    if (v) { try { v.pause(); } catch (e) {} }
+    body.innerHTML = "";
+  }
+  online.viewerId = null;
+}
+
+function onlineDeleteMedia(id) {
+  const room = online.room;
+  if (!room || !Array.isArray(room.gallery)) return;
+  if (!confirm("确定从联机图库删除这个文件吗？")) return;
+  room.gallery = room.gallery.filter(i => i.id !== id);
+  delete online.media[id];
+  if (online.viewerId === id) closeGalleryViewer();
+  if (online.role === "host") {
+    broadcastState();
+  } else {
+    sendToHost({ type: "galleryDelete", id });
+    renderGallery();
+  }
 }
 
 /* ---------------- 界面渲染 ---------------- */
@@ -3522,6 +3937,8 @@ function renderOnline() {
     return `<div class="log-item"><span class="dot ${dotCls}"></span><span>${who}第 ${item.round} 轮 ${item.type === "truth" ? "真心话" : "大冒险"}：${escapeHtml(item.text)}</span></div>`;
   }).join("");
   logBox.scrollTop = logBox.scrollHeight;
+  if (!Array.isArray(room.gallery)) room.gallery = [];
+  renderGallery();
 }
 
 function renderDiscuss(cur) {
@@ -3906,7 +4323,7 @@ tryResumeOnlineSession();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=3").catch(() => {});
   });
 }
 </script>

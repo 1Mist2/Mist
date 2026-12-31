@@ -1,5 +1,5 @@
 // Mist PWA Service Worker：缓存页面外壳，弱网或离线时可打开
-const CACHE = "mist-shell-v2";
+const CACHE = "mist-shell-v3";
 const ROOT = new URL("./", self.location.href).href;
 const ASSETS = [
   ROOT,
@@ -35,7 +35,7 @@ self.addEventListener("fetch", event => {
 
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-store" })
         .then(res => {
           const copy = res.clone();
           caches.open(CACHE).then(cache => cache.put(ROOT, copy)).catch(() => {});
