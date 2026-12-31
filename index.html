@@ -348,6 +348,112 @@ body.gender-mode .header-title{opacity:0;}
 .camera-shutter{flex:1;padding:12px 16px;font-size:15px;font-weight:bold;background:linear-gradient(135deg,#ff7fb0,#c084fc);color:#fff;border:none;}
 .camera-shutter.recording{background:linear-gradient(135deg,#ff5a7a,#ff2e63);}
 .camera-tip{font-size:11px;color:#a2748c;margin-top:10px;text-align:center;line-height:1.5;}
+
+/* 联机双人 · 聊天式界面 */
+body.chat-mode{overflow:hidden;}
+body.chat-mode .header{display:none;}
+.online-chat{display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);max-height:860px;border-radius:28px;overflow:hidden;background:linear-gradient(170deg,rgba(255,255,255,.88),rgba(255,244,250,.84));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 44px rgba(255,120,170,.22),inset 0 1px 0 rgba(255,255,255,.95);position:relative;animation:cardIn .45s cubic-bezier(.2,.8,.3,1) both;}
+.online-chat.hidden{display:none;}
+.chat-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(255,255,255,.85);border-bottom:1px solid rgba(255,205,228,.55);flex:none;z-index:2;}
+.chat-back,.chat-more{width:38px;height:38px;border-radius:50%;border:1px solid #ffd0e2;background:rgba(255,255,255,.92);color:#d4538a;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0;box-shadow:0 4px 10px rgba(255,140,185,.16);}
+.chat-back .icon{width:17px;height:17px;}
+.chat-more{font-size:19px;font-weight:bold;line-height:1;font-family:inherit;}
+.chat-more.active{background:linear-gradient(135deg,#ff9fc0,#ff6f9c);color:#fff;border-color:transparent;}
+.chat-peer{display:flex;align-items:center;gap:9px;flex:1;min-width:0;}
+.chat-peer-avatar{width:38px;height:38px;border-radius:50%;flex:none;background:radial-gradient(circle at 32% 26%,#fff,#ffd3e4);box-shadow:0 4px 12px rgba(255,130,180,.3),0 0 0 3px rgba(255,255,255,.72);display:flex;align-items:center;justify-content:center;font-size:16px;color:#e0619a;font-weight:bold;}
+.chat-peer-avatar.boy{background:radial-gradient(circle at 32% 26%,#fff,#d2e4ff);color:#5a8fe0;box-shadow:0 4px 12px rgba(105,155,250,.3),0 0 0 3px rgba(255,255,255,.72);}
+.chat-peer-text{min-width:0;flex:1;}
+.chat-peer-name{font-size:14px;font-weight:bold;color:#8a3a62;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-room-tag{font-size:10px;font-weight:normal;color:#b07b98;background:rgba(255,225,239,.85);padding:2px 7px;border-radius:999px;letter-spacing:.5px;flex:none;}
+.chat-room-tag b{color:#c2417a;letter-spacing:1px;}
+.chat-peer-status{font-size:10px;color:#a9829a;display:flex;align-items:center;gap:4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-players-inline{display:inline-flex;gap:5px;align-items:center;flex-wrap:nowrap;overflow:hidden;}
+.chat-dot{opacity:.6;}
+#online-room .op-chip{padding:0 3px;font-size:10px;border:none;background:transparent;box-shadow:none;gap:3px;color:#a9829a;}
+#online-room .op-chip.active{background:rgba(255,159,192,.22);color:#c2417a;padding:1px 7px;border-radius:999px;}
+#online-room .op-chip.me::after{display:none;}
+#online-room .op-chip .op-av{width:7px;height:7px;}
+#online-room .op-chip .op-sub{display:none;}
+#online-room .room-conn{font-size:10px;}
+.chat-panel{flex:none;padding:12px 14px;background:rgba(255,246,251,.95);border-bottom:1px solid rgba(255,205,228,.55);animation:chatPanelIn .25s ease both;max-height:46vh;overflow-y:auto;}
+@keyframes chatPanelIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
+.chat-panel.hidden{display:none;}
+.chat-panel-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
+.chat-panel-row .rest-pill{flex:none;padding:6px 10px;font-size:11px;border-radius:999px;}
+.chat-panel-row .rest-pill b{font-size:12px;}
+.chat-panel-btn{border:1px solid #ffd0e2;background:#fff;color:#c2558c;border-radius:999px;padding:6px 11px;font-size:11px;font-family:inherit;cursor:pointer;box-shadow:0 3px 8px rgba(255,150,195,.1);}
+.chat-panel-btn:active{transform:scale(.96);}
+.chat-panel-btn.danger{color:#d4607f;border-color:#ffc2d2;}
+.chat-scale-box{margin-top:10px;padding:10px 12px;border-radius:14px;box-shadow:none;background:rgba(255,255,255,.82);}
+input[type=range]#oScaleSlider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:8px;border:none;padding:0;margin:12px 0 8px;border-radius:999px;background:linear-gradient(90deg,#ff6f9c var(--p,100%),#ffd9e8 var(--p,100%));box-shadow:none;cursor:pointer;outline:none;}
+#oScaleSlider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #ff6f9c;box-shadow:0 3px 10px rgba(255,110,160,.45);}
+#oScaleSlider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #ff6f9c;box-shadow:0 3px 10px rgba(255,110,160,.45);}
+#oScaleSlider:focus{box-shadow:none;}
+.chat-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 10px;display:flex;flex-direction:column;gap:12px;background-image:radial-gradient(rgba(255,170,205,.17) 1.2px,transparent 1.2px),radial-gradient(rgba(200,140,255,.13) 1.2px,transparent 1.2px);background-size:38px 38px,54px 54px;background-position:0 0,18px 22px;}
+.chat-day{text-align:center;font-size:10px;color:#bf93aa;letter-spacing:1px;flex:none;}
+#online-room .turn-banner{margin-top:0;align-self:center;max-width:94%;font-size:11px;font-weight:normal;padding:5px 13px;border-radius:999px;background:rgba(255,255,255,.82);border:1px solid rgba(255,215,233,.88);color:#b06a8d;box-shadow:0 3px 10px rgba(255,150,195,.1);line-height:1.5;}
+#online-room .turn-banner.mine{background:linear-gradient(135deg,rgba(255,159,192,.32),rgba(200,107,216,.22));color:#b3477f;font-weight:bold;}
+#online-room .turn-banner.offline{color:#a9829a;background:rgba(240,235,238,.75);}
+/* 历史记录聊天气泡 */
+.chat-log{display:flex;flex-direction:column;gap:10px;flex:none;}
+#online-room #oLogBox.log{max-height:none;overflow:visible;padding:0;background:none;border:none;border-radius:0;}
+#online-room #oLogBox:empty::before{content:"还没有抽取记录，点骰子开始今晚的游戏吧～";display:block;padding:8px 10px;text-align:center;font-size:11px;color:#c295ac;background:rgba(255,255,255,.6);border-radius:999px;}
+#online-room #oLogBox .log-item{display:flex;flex-direction:column;align-items:flex-start;max-width:84%;padding:0;margin:0;background:none;border:none;box-shadow:none;animation:logIn .3s ease both;align-self:flex-start;}
+#online-room #oLogBox .log-item.mine{align-self:flex-end;align-items:flex-end;}
+.chat-msg-meta{font-size:10px;color:#b08a9c;margin:0 6px 3px;line-height:1.4;}
+.chat-bubble{font-size:13px;line-height:1.55;padding:9px 12px;border-radius:16px 16px 16px 4px;background:#fff;border:1px solid rgba(255,190,215,.7);color:#6d4558;box-shadow:0 3px 10px rgba(255,140,185,.1);word-break:break-word;white-space:pre-wrap;text-align:left;}
+.chat-bubble.truth{background:linear-gradient(150deg,#fff4fa,#ffe9f3);border-color:#ffd0e2;color:#9c3d6b;}
+.chat-bubble.dare{background:linear-gradient(150deg,#fff4f3,#ffe4e4);border-color:#ffcfcf;color:#9c3d3d;}
+.log-item.mine .chat-bubble{border-radius:16px 16px 4px 16px;background:linear-gradient(135deg,#ff9fc0,#ff7fae);border-color:transparent;color:#fff;}
+/* 当前题目卡 */
+.chat-question-wrap{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;}
+#online-room .type-text{margin:0 0 2px;padding:5px 13px;font-size:11px;gap:5px;background:rgba(255,255,255,.82);box-shadow:0 4px 12px rgba(255,130,180,.16);animation:popIn .3s cubic-bezier(.2,1.2,.3,1) both;}
+#online-room .type-text .dot{width:8px;height:8px;}
+#online-room .chat-question{margin:4px 0 0;width:100%;max-width:330px;}
+#online-room .question-card{min-height:162px;}
+#online-room .card-face{padding:16px;font-size:15px;border-radius:20px;}
+#online-room .copy-row{margin-top:8px;}
+#online-room .btn-copy{padding:6px 13px;font-size:11px;}
+#online-room .discuss-panel{width:100%;margin:10px 0 0;padding:0;background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+#online-room .discuss-head{align-items:center;text-align:center;margin-bottom:8px;gap:2px;}
+#online-room .discuss-title{font-size:11px;color:#b07b98;font-weight:normal;letter-spacing:.5px;}
+#online-room .discuss-sub{font-size:11px;color:#a2748c;}
+#online-room .discuss-list{max-height:none;overflow:visible;margin-bottom:10px;gap:8px;}
+#online-room .discuss-empty{font-size:11px;padding:2px 0;}
+#online-room .reply-bubble{font-size:13px;}
+#online-room .btn-vote{width:auto;margin:0 auto;display:flex;padding:7px 15px;font-size:11px;border-radius:999px;}
+/* 共享相册 / 媒体消息 */
+.chat-gallery-wrap{display:flex;flex-direction:column;gap:9px;flex:none;}
+.chat-gallery-head{display:flex;justify-content:center;align-items:center;gap:7px;font-size:10px;color:#bf93aa;letter-spacing:1px;}
+.chat-gallery-head > span:first-child{background:rgba(255,255,255,.72);border:1px solid rgba(255,215,233,.85);padding:3px 11px;border-radius:999px;}
+#online-room #galleryGrid.gallery-grid{display:flex;flex-direction:column;gap:10px;}
+#online-room .gallery-empty{font-size:11px;color:#b08a9c;padding:4px 13px;background:rgba(255,255,255,.62);border:1px solid rgba(255,215,233,.7);border-radius:999px;width:fit-content;margin:0 auto;}
+#online-room .gallery-item{width:fit-content;max-width:74%;min-width:110px;align-self:flex-start;border-radius:18px 18px 18px 6px;background:#fff;border:1px solid rgba(255,190,215,.7);box-shadow:0 4px 14px rgba(255,140,185,.14);padding:4px 4px 0;overflow:visible;animation:logIn .3s ease both;}
+#online-room .gallery-item.mine{align-self:flex-end;border-radius:18px 18px 6px 18px;border-color:transparent;background:linear-gradient(135deg,#ffe3ee,#ffd6ea);}
+#online-room .gallery-thumb{width:190px;max-width:100%;aspect-ratio:auto;height:auto;min-height:76px;max-height:230px;border-radius:14px;background:#fdf3f8;overflow:hidden;}
+#online-room .gallery-thumb img,#online-room .gallery-thumb video{width:100%;max-height:230px;height:auto;object-fit:cover;display:block;}
+#online-room .gallery-meta{padding:5px 6px 4px;font-size:10px;color:#9a6a81;}
+#online-room .gallery-item.mine .gallery-meta{color:#b3477f;}
+#online-room .gallery-del{top:-6px;right:-6px;width:22px;height:22px;background:#fff;border:1px solid #ffd0e2;box-shadow:0 3px 8px rgba(255,120,170,.22);z-index:1;}
+#online-room .gallery-status{font-size:10px;color:#c2558c;min-height:0;}
+/* 底部输入栏 */
+.chat-composer{flex:none;padding:9px 12px calc(11px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.92);border-top:1px solid rgba(255,205,228,.6);z-index:2;}
+.chat-shortcuts{display:flex;align-items:center;gap:7px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.chat-shortcuts::-webkit-scrollbar{display:none;}
+.chat-shortcut{flex:none;border:1px solid #ffd0e2;background:rgba(255,255,255,.92);color:#c2558c;border-radius:999px;padding:6px 11px;font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;line-height:1.2;}
+.chat-shortcut:active{transform:scale(.96);}
+.chat-shortcut.active{background:linear-gradient(135deg,#ff9fc0,#ff6f9c);color:#fff;border-color:transparent;}
+.chat-shortcut.btn-gallery-upload{position:relative;overflow:hidden;font-size:11px;padding:6px 11px;}
+.chat-composer-hint{margin-left:auto;font-size:10px;color:#b08a9c;white-space:nowrap;flex:none;padding-left:4px;}
+.chat-input-bar{display:flex;align-items:center;gap:8px;}
+.chat-dice-btn{flex:none;width:42px;height:42px;border-radius:50%;border:none;background:linear-gradient(135deg,#ff9fc0,#ff5f96 55%,#c86bd8);box-shadow:0 8px 18px rgba(255,95,150,.4),inset 0 -4px 9px rgba(190,50,120,.25),inset 0 3px 7px rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.chat-dice-btn .dice-svg{width:26px;height:26px;filter:drop-shadow(0 3px 5px rgba(120,20,70,.3));}
+.chat-dice-btn.waiting{filter:grayscale(.35);opacity:.7;}
+.chat-dice-btn:active{transform:scale(.92);}
+#oReplyInput{flex:1;min-width:0;padding:11px 14px;font-size:14px;border-radius:20px;border:1px solid rgba(255,170,205,.55);background:rgba(255,248,252,.96);color:#5e3a4c;font-family:inherit;outline:none;}
+#oReplyInput:focus{border-color:#ff6f9c;box-shadow:0 0 0 3px rgba(255,111,156,.14);}
+.chat-send-btn{flex:none;border:none;border-radius:20px;padding:11px 15px;font-size:13px;font-weight:bold;font-family:inherit;cursor:pointer;background:linear-gradient(135deg,#ff7fb0,#c084fc);color:#fff;box-shadow:0 6px 14px rgba(255,120,170,.3);}
+.chat-send-btn:active{transform:scale(.96);}
 </style>
 </head>
 <body>
@@ -451,18 +557,38 @@ body.gender-mode .header-title{opacity:0;}
       </div>
     </div>
 
-    <div id="online-room" class="hidden">
-      <div class="card">
-        <div class="flex-between" style="align-items:flex-start;">
-          <div class="online-players" id="onPlayers"></div>
-          <button class="btn btn-outline btn-switch" type="button" onclick="leaveOnline()">退出</button>
+    <div id="online-room" class="hidden online-chat">
+      <div class="chat-header">
+        <button class="chat-back" type="button" onclick="leaveOnline()" aria-label="退出房间">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="chat-peer">
+          <span class="chat-peer-avatar" id="chatPeerAvatar">♡</span>
+          <div class="chat-peer-text">
+            <div class="chat-peer-name">
+              <span id="chatPeerName">双人悄悄话</span>
+              <span class="chat-room-tag">房间 <b id="roomCodeInline">------</b></span>
+            </div>
+            <div class="chat-peer-status">
+              <span class="room-conn on" id="onlineConn">已连接</span>
+              <span class="chat-dot">·</span>
+              <span class="chat-players-inline" id="onPlayers"></span>
+            </div>
+          </div>
         </div>
-        <div class="turn-banner" id="onTurn"></div>
-        <div class="rest-row">
+        <button class="chat-more" id="chatMoreBtn" type="button" onclick="toggleChatPanel()" aria-label="玩法菜单">⋯</button>
+      </div>
+
+      <div id="chatPanel" class="chat-panel hidden">
+        <div class="chat-panel-row">
           <span class="rest-pill"><span class="dot dot-truth"></span>真心话 <b id="oRestTruth">0</b></span>
           <span class="rest-pill"><span class="dot dot-dare"></span>大冒险 <b id="oRestDare">0</b></span>
+          <button class="chat-panel-btn" type="button" onclick="onlineReroll()">重抽</button>
+          <button class="chat-panel-btn" type="button" onclick="onlineSkip()">跳过</button>
+          <button class="chat-panel-btn" type="button" onclick="onlinePass()">轮到对方</button>
+          <button class="chat-panel-btn danger" type="button" onclick="onlineResetGame()">清空记录</button>
         </div>
-        <div class="scale-box">
+        <div class="scale-box chat-scale-box">
           <div class="scale-head">
             <span class="scale-title">今晚尺度</span>
             <span class="scale-value" id="oScaleValue">极限</span>
@@ -478,95 +604,94 @@ body.gender-mode .header-title{opacity:0;}
         </div>
       </div>
 
-      <div class="card">
-        <div class="room-chip-row"><span class="room-chip">房间码 <b id="roomCodeInline">------</b></span><span class="room-conn" id="onlineConn">已连接</span></div>
-        <button class="btn btn-circle" id="oRollBtn" onclick="onlineRoll()" aria-label="掷骰子抽题">
-          <svg class="dice-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="dieFace2" x1="14" y1="8" x2="50" y2="54" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#ffffff"/>
-                <stop offset="0.55" stop-color="#fff4f9"/>
-                <stop offset="1" stop-color="#ffd9e8"/>
-              </linearGradient>
-              <linearGradient id="pipGrad2" x1="22" y1="18" x2="44" y2="46" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#ff5f96"/>
-                <stop offset="1" stop-color="#b46bd8"/>
-              </linearGradient>
-              <radialGradient id="dieGlow2" cx="0.3" cy="0.25" r="0.8">
-                <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
-                <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-            <ellipse cx="32" cy="57" rx="14" ry="2.8" fill="#7a1f4d" opacity="0.22"/>
-            <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieFace2)" stroke="#ffffff" stroke-width="2.4"/>
-            <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieGlow2)"/>
-            <rect x="16" y="13" width="32" height="32" rx="8.5" stroke="#ffc9de" stroke-width="1.4" opacity="0.9"/>
-            <circle cx="23.5" cy="20.5" r="3.1" fill="url(#pipGrad2)"/>
-            <circle cx="40.5" cy="20.5" r="3.1" fill="url(#pipGrad2)"/>
-            <circle cx="32" cy="29.5" r="3.1" fill="url(#pipGrad2)"/>
-            <circle cx="23.5" cy="38.5" r="3.1" fill="url(#pipGrad2)"/>
-            <circle cx="40.5" cy="38.5" r="3.1" fill="url(#pipGrad2)"/>
-            <path d="M20.5 13.5 C26 10.8 38 10.8 43.5 13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
-            <path d="M53 10.5 l1.5 3.2 3.2 1.5 -3.2 1.5 -1.5 3.2 -1.5 -3.2 -3.2 -1.5 3.2 -1.5z" fill="#ffffff" opacity="0.92"/>
-            <path d="M9 44 l1.1 2.4 2.4 1.1 -2.4 1.1 -1.1 2.4 -1.1 -2.4 -2.4 -1.1 2.4 -1.1z" fill="#ffffff" opacity="0.7"/>
-          </svg>
-        </button>
-        <div class="type-text hidden" id="oTypeLabel">
-          <span class="dot" id="oTypeDot"></span>
-          <span id="oTypeText"></span>
-        </div>
-        <div class="question-wrap">
-          <div class="question-card" id="oQuestionCard">
-            <div class="card-face card-front" id="oCardFront">点击骰子开始抽题</div>
-            <div class="card-face card-back" id="oCardBack"></div>
+      <div class="chat-body" id="chatBody">
+        <div class="chat-day">— 今晚的真心话大冒险开始啦 —</div>
+        <div class="turn-banner" id="onTurn"></div>
+
+        <div class="log chat-log" id="oLogBox"></div>
+
+        <div class="chat-question-wrap" id="chatQuestionWrap">
+          <div class="type-text hidden" id="oTypeLabel">
+            <span class="dot" id="oTypeDot"></span>
+            <span id="oTypeText"></span>
+          </div>
+          <div class="question-wrap chat-question">
+            <div class="question-card" id="oQuestionCard">
+              <div class="card-face card-front" id="oCardFront">点击下方骰子开始抽题</div>
+              <div class="card-face card-back" id="oCardBack"></div>
+            </div>
+          </div>
+          <div class="copy-row">
+            <button class="btn btn-outline btn-copy hidden" type="button" id="oCopyBtn" onclick="onlineCopyQuestion()">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg>
+              <span id="oCopyBtnText">复制题目</span>
+            </button>
+          </div>
+          <div class="discuss-panel hidden" id="oDiscuss">
+            <div class="discuss-head">
+              <span class="discuss-title">在线回复 · 一起讨论</span>
+              <span class="discuss-sub" id="oDiscussHint">抽出题目后，可以让对方回答</span>
+            </div>
+            <div class="discuss-list" id="oDiscussList"></div>
+            <button class="btn btn-outline btn-vote" type="button" id="oVoteBtn" onclick="onlineVoteEnd()">投票结束此题</button>
           </div>
         </div>
-        <div class="copy-row">
-          <button class="btn btn-outline btn-copy hidden" type="button" id="oCopyBtn" onclick="onlineCopyQuestion()">
-            <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></svg>
-            <span id="oCopyBtnText">复制题目</span>
-          </button>
-        </div>
-        <div class="discuss-panel hidden" id="oDiscuss">
-          <div class="discuss-head">
-            <span class="discuss-title">在线回复 · 一起讨论</span>
-            <span class="discuss-sub" id="oDiscussHint">抽出题目后，可以让对方回答</span>
+
+        <div class="chat-gallery-wrap">
+          <div class="chat-gallery-head">
+            <span>共享相册</span>
+            <span class="gallery-status" id="galleryStatus"></span>
           </div>
-          <div class="discuss-list" id="oDiscussList"></div>
-          <div class="discuss-input-row">
-            <input type="text" id="oReplyInput" maxlength="200" placeholder="写下你的回答或讨论…" onkeydown="if(event.key==='Enter'){event.preventDefault();onlineSendReply();}">
-            <button class="btn btn-reply" type="button" onclick="onlineSendReply()">发送</button>
-          </div>
-          <button class="btn btn-outline btn-vote" type="button" id="oVoteBtn" onclick="onlineVoteEnd()">投票结束此题</button>
-        </div>
-        <div class="action-row">
-          <button class="btn btn-outline" type="button" onclick="onlineSkip()">跳过</button>
-          <button class="btn btn-outline" type="button" onclick="onlineReroll()">重抽</button>
-          <button class="btn btn-outline" type="button" onclick="onlinePass()">轮到对方</button>
-          <button class="btn btn-outline" type="button" onclick="onlineResetGame()">清空记录</button>
+          <div id="galleryGrid" class="gallery-grid"></div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="flex-between" style="align-items:center;gap:10px;">
-          <div class="title" style="margin-bottom:0;">联机图库</div>
-          <span class="gallery-status" id="galleryStatus"></span>
-        </div>
-        <p class="gallery-tip">双方都能拍照、录像或上传图片视频，会实时同步到对方图库，最多保存 30 个文件</p>
-        <div class="gallery-actions">
-          <button class="btn btn-outline gallery-act" type="button" onclick="openCamera('photo')">拍照</button>
-          <button class="btn btn-outline gallery-act" type="button" onclick="openCamera('video')">录像</button>
-          <label class="btn btn-outline btn-gallery-upload gallery-act">
-            上传文件
+      <div class="chat-composer">
+        <div class="chat-shortcuts">
+          <button class="chat-shortcut" id="chatShortcutPanel" type="button" onclick="toggleChatPanel()">玩法 / 尺度</button>
+          <button class="chat-shortcut" type="button" onclick="openCamera('photo')">拍照</button>
+          <button class="chat-shortcut" type="button" onclick="openCamera('video')">录像</button>
+          <label class="chat-shortcut btn-gallery-upload">
+            相册上传
             <input type="file" id="galleryFileInput" accept="image/*,video/*" onchange="onlineUploadMedia(event)">
           </label>
+          <span class="chat-composer-hint" id="chatComposerHint"></span>
         </div>
-        <div id="galleryGrid" class="gallery-grid"></div>
-      </div>
-
-      <div class="card">
-        <div class="title">记录</div>
-        <div class="log" id="oLogBox"></div>
+        <div class="chat-input-bar">
+          <button class="chat-dice-btn" id="oRollBtn" onclick="onlineRoll()" aria-label="掷骰子抽题">
+            <svg class="dice-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="dieFace2" x1="14" y1="8" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset="0.55" stop-color="#fff4f9"/>
+                  <stop offset="1" stop-color="#ffd9e8"/>
+                </linearGradient>
+                <linearGradient id="pipGrad2" x1="22" y1="18" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#ff5f96"/>
+                  <stop offset="1" stop-color="#b46bd8"/>
+                </linearGradient>
+                <radialGradient id="dieGlow2" cx="0.3" cy="0.25" r="0.8">
+                  <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+                  <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <ellipse cx="32" cy="57" rx="14" ry="2.8" fill="#7a1f4d" opacity="0.22"/>
+              <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieFace2)" stroke="#ffffff" stroke-width="2.4"/>
+              <rect x="11" y="8" width="42" height="42" rx="12" fill="url(#dieGlow2)"/>
+              <rect x="16" y="13" width="32" height="32" rx="8.5" stroke="#ffc9de" stroke-width="1.4" opacity="0.9"/>
+              <circle cx="23.5" cy="20.5" r="3.1" fill="url(#pipGrad2)"/>
+              <circle cx="40.5" cy="20.5" r="3.1" fill="url(#pipGrad2)"/>
+              <circle cx="32" cy="29.5" r="3.1" fill="url(#pipGrad2)"/>
+              <circle cx="23.5" cy="38.5" r="3.1" fill="url(#pipGrad2)"/>
+              <circle cx="40.5" cy="38.5" r="3.1" fill="url(#pipGrad2)"/>
+              <path d="M20.5 13.5 C26 10.8 38 10.8 43.5 13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+              <path d="M53 10.5 l1.5 3.2 3.2 1.5 -3.2 1.5 -1.5 3.2 -1.5 -3.2 -3.2 -1.5 3.2 -1.5z" fill="#ffffff" opacity="0.92"/>
+              <path d="M9 44 l1.1 2.4 2.4 1.1 -2.4 1.1 -1.1 2.4 -1.1 -2.4 -2.4 -1.1 2.4 -1.1z" fill="#ffffff" opacity="0.7"/>
+            </svg>
+          </button>
+          <input type="text" id="oReplyInput" maxlength="200" placeholder="写下你的回答或讨论…" onkeydown="if(event.key==='Enter'){event.preventDefault();onlineSendReply();}">
+          <button class="chat-send-btn" type="button" onclick="onlineSendReply()">发送</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2901,6 +3026,8 @@ function openOnline() {
   document.getElementById("page-game").classList.add("hidden");
   document.getElementById("page-online").classList.remove("hidden");
   document.body.classList.add("gender-mode");
+  document.body.classList.remove("chat-mode");
+  toggleChatPanel(false);
   setOnlineStatus("");
   renderOnline();
 }
@@ -2911,6 +3038,7 @@ function closeOnline() {
   clearTimeout(online.joinTimeout);
   destroyPeer();
   resetGalleryLocal();
+  document.body.classList.remove("chat-mode");
   online.active = false;
   online.room = null;
   online.role = null;
@@ -3921,14 +4049,15 @@ function renderGallery() {
   if (!items.length) {
     const empty = document.createElement("div");
     empty.className = "gallery-empty";
-    empty.innerText = "还没有图片或视频，上传第一个吧";
+    empty.innerText = "还没有照片或视频，点下方按钮拍一张吧";
     grid.appendChild(empty);
+    scrollChatToBottom();
     return;
   }
-  items.slice().reverse().forEach(item => {
+  items.forEach(item => {
     const data = online.media[item.id];
     const cell = document.createElement("div");
-    cell.className = "gallery-item";
+    cell.className = "gallery-item" + (item.byId === online.myId ? " mine" : "");
     const thumb = document.createElement("div");
     thumb.className = "gallery-thumb";
     if (data) {
@@ -3976,6 +4105,7 @@ function renderGallery() {
     cell.append(thumb, meta, del);
     grid.appendChild(cell);
   });
+  scrollChatToBottom();
 }
 
 function openGalleryViewer(id) {
@@ -4345,6 +4475,42 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* ---------------- 界面渲染 ---------------- */
+function toggleChatPanel(force) {
+  const panel = document.getElementById("chatPanel");
+  if (!panel) return;
+  const show = typeof force === "boolean" ? force : panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !show);
+  const more = document.getElementById("chatMoreBtn");
+  if (more) more.classList.toggle("active", show);
+  const shortBtn = document.getElementById("chatShortcutPanel");
+  if (shortBtn) shortBtn.classList.toggle("active", show);
+}
+
+let lastChatScrollKey = "";
+function chatScrollKey(room) {
+  if (!room) return "";
+  const cur = room.current;
+  const gal = Array.isArray(room.gallery) ? room.gallery : [];
+  const replies = cur && Array.isArray(cur.replies) ? cur.replies.length : 0;
+  const votes = cur && Array.isArray(cur.votes) ? cur.votes.length : 0;
+  return [
+    room.log ? room.log.length : 0,
+    cur ? cur.round + "|" + cur.type + "|" + cur.pick + "|" + replies + "|" + votes : "",
+    gal.map(i => i.id + (online.media[i.id] ? "1" : "0")).join(",")
+  ].join("~");
+}
+function scrollChatToBottom(force) {
+  const body = document.getElementById("chatBody");
+  if (!body) return;
+  const key = chatScrollKey(online.room);
+  if (!force && key === lastChatScrollKey) return;
+  lastChatScrollKey = key;
+  requestAnimationFrame(() => {
+    const el = document.getElementById("chatBody");
+    if (el) el.scrollTop = el.scrollHeight;
+  });
+}
+
 function renderOnline() {
   if (!online.active) return;
   const lobby = document.getElementById("online-lobby");
@@ -4353,6 +4519,8 @@ function renderOnline() {
   const room = online.room;
 
   if (!room) {
+    document.body.classList.remove("chat-mode");
+    toggleChatPanel(false);
     if (online.role === "guest" && online.joining) {
       lobby.classList.add("hidden");
       wait.classList.remove("hidden");
@@ -4368,6 +4536,8 @@ function renderOnline() {
   }
 
   if (room.status !== "playing") {
+    document.body.classList.remove("chat-mode");
+    toggleChatPanel(false);
     lobby.classList.add("hidden");
     wait.classList.remove("hidden");
     roomEl.classList.add("hidden");
@@ -4381,6 +4551,7 @@ function renderOnline() {
   lobby.classList.add("hidden");
   wait.classList.add("hidden");
   roomEl.classList.remove("hidden");
+  document.body.classList.add("chat-mode");
 
   const other = room.players.find(p => p.id !== online.myId);
   const isTurn = room.turnId === online.myId;
@@ -4390,6 +4561,18 @@ function renderOnline() {
   const connEl = document.getElementById("onlineConn");
   connEl.innerText = "已连接";
   connEl.className = "room-conn on";
+  const peerNameEl = document.getElementById("chatPeerName");
+  const peerAvatarEl = document.getElementById("chatPeerAvatar");
+  if (peerNameEl) peerNameEl.innerText = other ? other.name + (other.online ? "" : "（离线）") : "双人悄悄话";
+  if (peerAvatarEl) {
+    if (other) {
+      peerAvatarEl.innerText = other.gender === "boy" ? "♂" : "♀";
+      peerAvatarEl.className = "chat-peer-avatar" + (other.gender === "boy" ? " boy" : "");
+    } else {
+      peerAvatarEl.innerText = "♡";
+      peerAvatarEl.className = "chat-peer-avatar";
+    }
+  }
 
   document.getElementById("onPlayers").innerHTML = room.players.map(p => {
     const cls = ["op-chip"];
@@ -4433,8 +4616,17 @@ function renderOnline() {
   const rollBtn = document.getElementById("oRollBtn");
   rollBtn.classList.toggle("waiting", !isTurn || peerOffline);
 
+  const hintEl = document.getElementById("chatComposerHint");
+  if (hintEl) {
+    hintEl.innerText = peerOffline
+      ? "等待对方重连…"
+      : (isTurn ? "轮到你行动" : "等待 " + turnPlayer.name) + " · 尺度 " + info.name;
+  }
+
   const cur = room.current;
   const key = cur ? `${cur.round}|${cur.byId}|${cur.type}|${cur.pick}` : "";
+  const replyInputEl = document.getElementById("oReplyInput");
+  if (replyInputEl) replyInputEl.placeholder = cur ? "写下你的回答或讨论…" : "先点骰子抽一道题，再一起讨论…";
   if (cur) {
     document.getElementById("oTypeLabel").classList.remove("hidden");
     document.getElementById("oTypeDot").className = "dot " + (cur.type === "truth" ? "dot-truth" : "dot-dare");
@@ -4467,13 +4659,19 @@ function renderOnline() {
 
   const logBox = document.getElementById("oLogBox");
   logBox.innerHTML = room.log.map(item => {
+    if (cur && item.round === cur.round && item.text === cur.pick && item.byId === cur.byId) return "";
     const dotCls = item.type === "truth" ? "dot-truth" : "dot-dare";
-    const who = item.name ? escapeHtml(item.name) + " · " : "";
-    return `<div class="log-item"><span class="dot ${dotCls}"></span><span>${who}第 ${item.round} 轮 ${item.type === "truth" ? "真心话" : "大冒险"}：${escapeHtml(item.text)}</span></div>`;
+    const typeName = item.type === "truth" ? "真心话" : "大冒险";
+    const mine = item.byId === online.myId;
+    const who = item.name ? " · " + escapeHtml(item.name) : "";
+    return `<div class="log-item chat-msg${mine ? " mine" : ""}">
+      <div class="chat-msg-meta">第 ${item.round} 轮 · ${typeName}${who}</div>
+      <div class="chat-bubble ${item.type === "truth" ? "truth" : "dare"}"><span class="dot ${dotCls}" style="display:inline-block;width:7px;height:7px;margin-right:6px;vertical-align:middle;"></span>${escapeHtml(item.text)}</div>
+    </div>`;
   }).join("");
-  logBox.scrollTop = logBox.scrollHeight;
   if (!Array.isArray(room.gallery)) room.gallery = [];
   renderGallery();
+  scrollChatToBottom();
 }
 
 function renderDiscuss(cur) {
@@ -4510,6 +4708,7 @@ function renderDiscuss(cur) {
   const total = room.players.length || 2;
   voteBtn.innerText = voted ? `已投票，等待对方（${votes.length}/${total}）` : `投票结束此题（${votes.length}/${total}）`;
   voteBtn.classList.toggle("voted", voted);
+  scrollChatToBottom();
 }
 
 /* ---------------- 抽题逻辑 ---------------- */
