@@ -642,6 +642,7 @@ body.gender-mode .header-title{opacity:0;}
   </div>
 </div>
 
+<script src="peerjs.min.js"></script>
 <script>
 const STORAGE_KEY = "loveDiceData";
 const VERSIONS = ["couple", "ambiguous", "hot", "punish"];
@@ -2169,41 +2170,84 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 
-/* ================= 联机双人 ================= */
+/* ================= 联机双人（PeerJS 点对点，免费无需服务器） ================= */
 const ONLINE_SESSION_KEY = "mistOnlineSession";
+const ONLINE_HOST_KEY = "mistOnlineHostSnapshot";
+const PEER_PREFIX = "mist-room-";
+const PEER_CONFIG = {
+  config: {
+    iceServers: [
+      { urls: "stun:stun.cloudflare.com:3478" },
+      { urls: "stun:stun.qq.com:3478" },
+      { urls: "stun:stun.miwifi.com:3478" },
+      { urls: "stun:stun.l.google.com:19302" }
+    ]
+  },
+  debug: 0
+};
+const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 let online = {
   active: false,
-  ws: null,
+  role: null,
   code: null,
-  playerId: null,
-  token: null,
-  room: null,
+  myId: null,
+  myName: "",
   myGender: "girl",
+  myRoom: null,
+  room: null,
+  peer: null,
+  conn: null,
   lastCurrentKey: null,
-  reconnectTimer: null,
-  reconnectAttempts: 0,
-  manualClose: false
+  retryTimer: null,
+  retryCount: 0,
+  closedByMe: false,
+  statusText: "",
+  joining: false,
+  resuming: false
 };
 
 function canUseOnline() {
   return location.protocol === "http:" || location.protocol === "https:";
 }
-
-function wsUrl() {
-  return (location.protocol === "https:" ? "wss://" : "ws://") + location.host;
+function randomId() {
+  let s = "";
+  for (let i = 0; i < 10; i++) s += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+  return s.toLowerCase();
+}
+function makeRoomCode() {
+  let code = "";
+  for (let i = 0; i < 6; i++) code += ROOM_CODE_CHARS[Math.floor(Math.random() * ROOM_CODE_CHARS.length)];
+  return code;
 }
 
 function setOnlineStatus(text) {
   const el = document.getElementById("onlineStatus");
   if (el) el.innerText = text || "";
 }
+function setWaitStatus(text) {
+  online.statusText = text || "";
+  const el = document.getElementById("waitStatus");
+  if (el) el.innerText = online.statusText;
+}
 
 function openOnline() {
   if (!canUseOnline()) {
-    showTip("联机模式需要通过服务器打开：运行 node server.js 后访问它显示的网址");
+    showTip("联机模式需要通过网址打开：请先部署到 GitHub Pages 或通过本地服务器访问");
+    return;
+  }
+  if (typeof Peer === "undefined") {
+    showTip("联机组件还没有加载好，请刷新页面重试");
     return;
   }
   online.active = true;
+  online.role = null;
+  online.code = null;
+  online.myId = null;
+  online.room = null;
+  online.joining = false;
+  online.resuming = false;
+  online.lastCurrentKey = null;
   document.getElementById("page-gender").classList.add("hidden");
   document.getElementById("page-game").classList.add("hidden");
   document.getElementById("page-online").classList.remove("hidden");
@@ -2213,18 +2257,19 @@ function openOnline() {
 }
 
 function closeOnline() {
-  online.manualClose = true;
-  clearTimeout(online.reconnectTimer);
-  if (online.ws) {
-    try { online.ws.close(); } catch (e) {}
-  }
+  online.closedByMe = true;
+  clearTimeout(online.retryTimer);
+  clearTimeout(online.joinTimeout);
+  destroyPeer();
   online.active = false;
-  online.ws = null;
   online.room = null;
+  online.role = null;
   online.code = null;
-  online.playerId = null;
-  online.token = null;
+  online.myId = null;
+  online.joining = false;
+  online.resuming = false;
   online.lastCurrentKey = null;
+  online.statusText = "";
   document.getElementById("page-online").classList.add("hidden");
   renderPage();
 }
@@ -2240,188 +2285,559 @@ function onlineName(fallback) {
   return v || fallback;
 }
 
-function connectOnline() {
-  return new Promise((resolve, reject) => {
-    if (online.ws && online.ws.readyState === 1) return resolve(online.ws);
-    let ws;
-    try {
-      ws = new WebSocket(wsUrl());
-    } catch (e) {
-      return reject(e);
+function saveOnlineSession() {
+  try {
+    localStorage.setItem(ONLINE_SESSION_KEY, JSON.stringify({
+      role: online.role,
+      code: online.code,
+      playerId: online.myId,
+      name: online.myName,
+      gender: online.myGender
+    }));
+  } catch (e) {}
+}
+function clearOnlineSession() {
+  try {
+    localStorage.removeItem(ONLINE_SESSION_KEY);
+    localStorage.removeItem(ONLINE_HOST_KEY);
+  } catch (e) {}
+}
+function saveHostSnapshot() {
+  if (online.role !== "host" || !online.room) return;
+  try {
+    localStorage.setItem(ONLINE_HOST_KEY, JSON.stringify(online.room));
+  } catch (e) {}
+}
+
+function freshRoom(code, hostPlayer) {
+  return {
+    code,
+    status: "waiting",
+    players: [{ id: hostPlayer.id, name: hostPlayer.name, gender: hostPlayer.gender, online: true }],
+    turnId: hostPlayer.id,
+    round: 0,
+    scale: 4,
+    used: { truth: [], dare: [] },
+    recent: [],
+    current: null,
+    log: []
+  };
+}
+
+function destroyPeer() {
+  clearTimeout(online.retryTimer);
+  clearTimeout(online.joinTimeout);
+  if (online.conn) {
+    try { online.conn.close(); } catch (e) {}
+  }
+  if (online.peer) {
+    try { online.peer.destroy(); } catch (e) {}
+  }
+  online.peer = null;
+  online.conn = null;
+}
+
+function sendToConn(conn, obj) {
+  if (!conn) return false;
+  try {
+    if (conn.open) {
+      conn.send(obj);
+      return true;
     }
-    let settled = false;
-    ws.onopen = () => {
-      settled = true;
-      online.ws = ws;
-      online.manualClose = false;
-      online.reconnectAttempts = 0;
-      resolve(ws);
-    };
-    ws.onerror = () => {
-      if (!settled) reject(new Error("connect failed"));
-    };
-    ws.onmessage = ev => {
-      try { handleOnlineMessage(JSON.parse(ev.data)); } catch (e) {}
-    };
-    ws.onclose = () => {
-      if (online.ws !== ws) return;
-      online.ws = null;
-      if (online.active && !online.manualClose) {
-        setOnlineStatus("连接断开，正在重连…");
-        scheduleReconnect();
-      }
-    };
+  } catch (e) {}
+  return false;
+}
+
+/* ---------------- 房主端 ---------------- */
+function onlineCreate() {
+  if (typeof Peer === "undefined") {
+    setOnlineStatus("联机组件还没有加载好，请刷新页面重试");
+    return;
+  }
+  online.closedByMe = false;
+  online.resuming = false;
+  online.role = "host";
+  online.myName = onlineName("小鹿");
+  online.myGender = online.myGender === "boy" ? "boy" : "girl";
+  online.myId = randomId();
+  online.code = makeRoomCode();
+  online.lastCurrentKey = null;
+  online.retryCount = 0;
+  online.statusText = "正在创建房间…";
+  online.room = freshRoom(online.code, { id: online.myId, name: online.myName, gender: online.myGender });
+  saveOnlineSession();
+  saveHostSnapshot();
+  setOnlineStatus("");
+  startHostPeer();
+  renderOnline();
+  setWaitStatus("正在创建房间…");
+}
+
+function startHostPeer() {
+  destroyPeer();
+  const peer = new Peer(PEER_PREFIX + online.code, PEER_CONFIG);
+  online.peer = peer;
+  peer.on("open", () => {
+    if (online.peer !== peer) return;
+    if (online.room && online.room.players[0]) online.room.players[0].online = true;
+    if (online.room && online.room.status === "playing") {
+      broadcastState();
+    } else {
+      setWaitStatus("已连接，等待对方加入…");
+    }
+  });
+  peer.on("connection", conn => {
+    if (online.peer !== peer) return;
+    handleIncomingGuest(conn);
+  });
+  peer.on("disconnected", () => {
+    if (online.peer === peer && !peer.destroyed) {
+      try { peer.reconnect(); } catch (e) {}
+    }
+  });
+  peer.on("error", err => {
+    if (online.peer !== peer) return;
+    if (err && err.type === "unavailable-id") {
+      online.code = makeRoomCode();
+      online.room = freshRoom(online.code, { id: online.myId, name: online.myName, gender: online.myGender });
+      saveOnlineSession();
+      saveHostSnapshot();
+      startHostPeer();
+      renderOnline();
+      return;
+    }
+    if (err && err.type === "network") {
+      setWaitStatus("网络波动，正在重连…");
+    }
   });
 }
 
-function scheduleReconnect() {
-  clearTimeout(online.reconnectTimer);
-  if (!online.code || !online.playerId || !online.token) return;
-  if (online.reconnectAttempts >= 8) {
-    setOnlineStatus("重连失败，请检查网络后重新进入");
+function handleIncomingGuest(conn) {
+  conn.on("data", data => {
+    try { handleHostMessage(conn, data); } catch (e) {}
+  });
+  conn.on("close", () => {
+    if (online.conn === conn) {
+      online.conn = null;
+      if (online.room && online.room.players[1]) {
+        online.room.players[1].online = false;
+        broadcastState();
+      }
+    }
+  });
+  conn.on("error", () => {});
+}
+
+function hostResetToWaiting(msgText) {
+  online.conn = null;
+  const room = online.room;
+  if (!room) return;
+  room.players = [room.players[0]];
+  room.status = "waiting";
+  room.turnId = room.players[0].id;
+  room.current = null;
+  room.round = 0;
+  room.used = { truth: [], dare: [] };
+  room.recent = [];
+  room.log = [];
+  saveHostSnapshot();
+  renderOnline();
+  setWaitStatus(msgText || "对方已退出，等待新伙伴加入…");
+}
+
+function handleHostMessage(conn, msg) {
+  if (!msg || !msg.type || !online.room) return;
+  const room = online.room;
+  const fail = m => sendToConn(conn, { type: "error", message: m });
+
+  if (msg.type === "hello") {
+    const pid = String(msg.playerId || randomId()).slice(0, 32);
+    const name = String(msg.name || "小熊").trim().slice(0, 12) || "小熊";
+    const gender = msg.gender === "boy" ? "boy" : "girl";
+    const existing = room.players[1];
+    if (existing && existing.id === pid) {
+      online.conn = conn;
+      existing.online = true;
+      existing.name = name;
+      existing.gender = gender;
+    } else if (!existing) {
+      online.conn = conn;
+      room.players.push({ id: pid, name, gender, online: true });
+      room.status = "playing";
+      room.turnId = room.players[0].id;
+      room.round = 0;
+      room.used = { truth: [], dare: [] };
+      room.recent = [];
+      room.current = null;
+      room.log = [];
+      room.scale = 4;
+    } else if (!existing.online) {
+      online.conn = conn;
+      existing.id = pid;
+      existing.name = name;
+      existing.gender = gender;
+      existing.online = true;
+    } else {
+      fail("房间已满，只有两个人能进哦");
+      setTimeout(() => { try { conn.close(); } catch (e) {} }, 200);
+      return;
+    }
+    room.status = "playing";
+    broadcastState();
     return;
   }
-  const delay = Math.min(5000, 800 * Math.pow(2, online.reconnectAttempts));
-  online.reconnectAttempts += 1;
-  online.reconnectTimer = setTimeout(async () => {
-    if (!online.active || !online.code) return;
-    try {
-      const ws = await connectOnline();
-      ws.send(JSON.stringify({ type: "rejoin", code: online.code, playerId: online.playerId, token: online.token }));
-      setOnlineStatus("");
-    } catch (e) {
-      scheduleReconnect();
+
+  if (online.conn !== conn) return;
+  const guest = room.players[1];
+  if (!guest) return;
+
+  if (msg.type === "leave") {
+    try { conn.close(); } catch (e) {}
+    hostResetToWaiting("对方已退出，等待新伙伴加入…");
+    return;
+  }
+
+  const err = hostApplyAction(guest.id, msg);
+  if (err) fail(err);
+}
+
+function broadcastState() {
+  const room = online.room;
+  if (!room) return;
+  if (room.players[0]) room.players[0].online = true;
+  if (room.players[1]) room.players[1].online = !!(online.conn && online.conn.open);
+  if (online.role === "host" && online.conn && online.conn.open) {
+    sendToConn(online.conn, { type: "state", state: room });
+  }
+  renderOnline();
+  saveHostSnapshot();
+}
+
+function hostApplyAction(playerId, msg) {
+  const room = online.room;
+  if (!room) return "房间不存在";
+  const player = room.players.find(p => p.id === playerId);
+  if (!player) return "房间身份已失效";
+
+  if (msg.type === "scale") {
+    const v = Number(msg.value);
+    if (v >= 1 && v <= 4) {
+      room.scale = v;
+      broadcastState();
     }
-  }, delay);
+    return null;
+  }
+
+  if (room.players.length < 2 || room.status !== "playing") return "等对方加入后就可以开始了";
+  const isTurn = room.turnId === playerId;
+
+  if (msg.type === "pass") {
+    if (!isTurn) return "还没轮到你";
+    const other = room.players.find(p => p.id !== playerId);
+    if (!other) return "房间不存在";
+    room.turnId = other.id;
+    room.current = null;
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "resetGame") {
+    room.round = 0;
+    room.used = { truth: [], dare: [] };
+    room.recent = [];
+    room.current = null;
+    room.log = [];
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "skip") {
+    if (!isTurn) return "只有抽题的人可以跳过";
+    if (!room.current) return "当前没有题目";
+    const c = room.current;
+    const list = room.used[c.type];
+    const idx = list.indexOf(c.pick);
+    if (idx > -1) list.splice(idx, 1);
+    if (room.recent.length) room.recent.pop();
+    room.current = null;
+    broadcastState();
+    return null;
+  }
+
+  if (msg.type === "draw" || msg.type === "reroll") {
+    if (!isTurn) return "还没轮到你抽题";
+    const pick = String(msg.pick || "").trim().slice(0, 500);
+    const qtype = msg.qtype === "dare" ? "dare" : "truth";
+    if (!pick) return "题目为空";
+
+    if (msg.type === "reroll") {
+      if (!room.current) return "当前没有可重抽的题目";
+      const c = room.current;
+      const oldList = room.used[c.type];
+      const oi = oldList.indexOf(c.pick);
+      if (oi > -1) oldList.splice(oi, 1);
+      if (room.recent.length) room.recent.pop();
+      if (room.log.length && room.log[room.log.length - 1].round === c.round) room.log.pop();
+      room.used[qtype].push(pick);
+      room.recent.push(qtype);
+      if (room.recent.length > 4) room.recent.shift();
+      room.current = { pick, type: qtype, byId: player.id, round: c.round };
+      room.log.push({ round: c.round, type: qtype, text: pick, byId: player.id, name: player.name });
+    } else {
+      room.used[qtype].push(pick);
+      room.recent.push(qtype);
+      if (room.recent.length > 4) room.recent.shift();
+      room.round += 1;
+      room.current = { pick, type: qtype, byId: player.id, round: room.round };
+      room.log.push({ round: room.round, type: qtype, text: pick, byId: player.id, name: player.name });
+    }
+    if (room.log.length > 60) room.log = room.log.slice(-60);
+    broadcastState();
+    return null;
+  }
+  return null;
 }
 
-function sendOnline(msg) {
-  if (!online.ws || online.ws.readyState !== 1) {
-    showTip("网络还没有连接好，稍等一下再试");
-    return false;
-  }
-  online.ws.send(JSON.stringify(msg));
-  return true;
-}
-
-async function onlineCreate() {
-  online.manualClose = true;
-  if (online.ws) {
-    try { online.ws.close(); } catch (e) {}
-    online.ws = null;
-  }
-  setOnlineStatus("正在创建房间…");
-  try {
-    const ws = await connectOnline();
-    ws.send(JSON.stringify({ type: "create", name: onlineName("小鹿"), gender: online.myGender }));
-  } catch (e) {
-    setOnlineStatus("连接不上服务器，请确认已运行 node server.js 并刷新页面");
-  }
-}
-
-async function onlineJoin() {
+/* ---------------- 访客端 ---------------- */
+function onlineJoin() {
   const code = (document.getElementById("onCode").value || "").trim().toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(code)) {
     setOnlineStatus("请输入 6 位房间码");
     return;
   }
-  online.manualClose = true;
-  if (online.ws) {
-    try { online.ws.close(); } catch (e) {}
-    online.ws = null;
-  }
-  setOnlineStatus("正在加入房间…");
-  try {
-    const ws = await connectOnline();
-    ws.send(JSON.stringify({ type: "join", code, name: onlineName("小熊"), gender: online.myGender }));
-  } catch (e) {
-    setOnlineStatus("连接不上服务器，请确认已运行 node server.js 并刷新页面");
-  }
-}
-
-function saveOnlineSession() {
-  try {
-    localStorage.setItem(ONLINE_SESSION_KEY, JSON.stringify({ code: online.code, playerId: online.playerId, token: online.token }));
-  } catch (e) {}
-}
-function clearOnlineSession() {
-  try { localStorage.removeItem(ONLINE_SESSION_KEY); } catch (e) {}
-}
-
-function handleOnlineMessage(msg) {
-  if (!msg || !msg.type) return;
-  if (msg.type === "joined") {
-    online.code = msg.code;
-    online.playerId = msg.playerId;
-    online.token = msg.token;
-    online.room = msg.state;
-    saveOnlineSession();
-    setOnlineStatus("");
-    renderOnline();
+  if (typeof Peer === "undefined") {
+    setOnlineStatus("联机组件还没有加载好，请刷新页面重试");
     return;
   }
+  online.closedByMe = false;
+  online.resuming = false;
+  online.role = "guest";
+  online.code = code;
+  online.myName = onlineName("小熊");
+  online.myGender = online.myGender === "boy" ? "boy" : "girl";
+  online.myId = randomId();
+  online.room = null;
+  online.lastCurrentKey = null;
+  online.retryCount = 0;
+  setOnlineStatus("");
+  saveOnlineSession();
+  startGuestPeer(false);
+}
+
+function startGuestPeer(isResume) {
+  destroyPeer();
+  online.joining = true;
+  setWaitStatus(isResume ? "正在恢复房间连接…" : "正在连接房主…");
+  renderOnline();
+  const peer = new Peer(undefined, PEER_CONFIG);
+  online.peer = peer;
+  peer.on("open", () => {
+    if (online.peer !== peer) return;
+    connectToHostPeer(peer);
+  });
+  peer.on("disconnected", () => {
+    if (online.peer === peer && !peer.destroyed) {
+      try { peer.reconnect(); } catch (e) {}
+    }
+  });
+  peer.on("error", err => {
+    if (online.peer !== peer) return;
+    if (err && err.type === "peer-unavailable") {
+      failGuestConnect("房间码不存在或房主不在线，检查一下再试");
+    } else if (err && err.type === "network") {
+      setWaitStatus("网络波动，正在重连…");
+    }
+  });
+  clearTimeout(online.joinTimeout);
+  online.joinTimeout = setTimeout(() => {
+    if (online.active && online.role === "guest" && online.joining) {
+      failGuestConnect("连接超时，房主的网络可能不稳定，请重试");
+    }
+  }, 12000);
+}
+
+function connectToHostPeer(peer) {
+  const conn = peer.connect(PEER_PREFIX + online.code, { reliable: true });
+  online.conn = conn;
+  conn.on("open", () => {
+    if (online.conn !== conn) return;
+    conn.send({ type: "hello", playerId: online.myId, name: online.myName, gender: online.myGender });
+  });
+  conn.on("data", data => {
+    if (online.conn !== conn) return;
+    try { handleGuestMessage(data); } catch (e) {}
+  });
+  conn.on("close", () => {
+    if (online.conn !== conn) return;
+    online.conn = null;
+    if (online.active && online.role === "guest" && !online.closedByMe) {
+      showTip("与房主的连接断开了，正在重连…");
+      scheduleGuestReconnect();
+    }
+  });
+  conn.on("error", () => {});
+}
+
+function handleGuestMessage(msg) {
+  if (!msg || !msg.type) return;
   if (msg.type === "state") {
+    clearTimeout(online.joinTimeout);
+    online.joining = false;
+    online.retryCount = 0;
     online.room = msg.state;
+    saveOnlineSession();
     renderOnline();
     return;
   }
   if (msg.type === "error") {
-    const text = msg.message || "操作失败";
-    if (!online.room) setOnlineStatus(text);
-    else showTip(text);
+    showTip(msg.message || "操作失败");
     return;
   }
   if (msg.type === "closed") {
+    clearTimeout(online.joinTimeout);
     online.room = null;
+    online.joining = false;
+    online.role = null;
     online.code = null;
-    online.playerId = null;
-    online.token = null;
+    online.myId = null;
     online.lastCurrentKey = null;
     clearOnlineSession();
+    destroyPeer();
     if (online.active) {
-      showTip(msg.message || "房间已关闭");
+      showTip(msg.message || "房主已离开房间");
       renderOnline();
     }
     return;
   }
 }
 
-function leaveOnline() {
-  if (online.ws && online.ws.readyState === 1) {
-    try { online.ws.send(JSON.stringify({ type: "leave" })); } catch (e) {}
+function failGuestConnect(text) {
+  clearTimeout(online.joinTimeout);
+  online.joining = false;
+  online.retryCount = 0;
+  const wasResuming = online.resuming;
+  online.resuming = false;
+  online.role = null;
+  online.code = null;
+  online.myId = null;
+  online.room = null;
+  destroyPeer();
+  clearOnlineSession();
+  if (wasResuming) {
+    closeOnline();
+    return;
   }
+  if (online.active) {
+    setOnlineStatus(text);
+    renderOnline();
+  }
+}
+
+function scheduleGuestReconnect() {
+  if (online.role !== "guest" || !online.code) return;
+  if (online.retryCount >= 8) {
+    online.joining = false;
+    online.role = null;
+    online.code = null;
+    online.room = null;
+    clearOnlineSession();
+    destroyPeer();
+    setOnlineStatus("重连失败，请返回后重新加入房间");
+    renderOnline();
+    return;
+  }
+  online.retryCount += 1;
+  online.joining = true;
+  setWaitStatus("与房主断开，正在第 " + online.retryCount + " 次重连…");
+  online.retryTimer = setTimeout(() => {
+    if (!online.active || online.role !== "guest") return;
+    startGuestPeer(false);
+  }, 1500);
+}
+
+function sendToHost(msg) {
+  if (online.role === "host") {
+    const err = hostApplyAction(online.myId, msg);
+    if (err) showTip(err);
+    return !err;
+  }
+  if (!online.conn || !online.conn.open) {
+    showTip("与房主的连接断开了，正在重连…");
+    return false;
+  }
+  try {
+    online.conn.send(msg);
+    return true;
+  } catch (e) {
+    showTip("发送失败，请重试");
+    return false;
+  }
+}
+
+function leaveOnline() {
+  online.closedByMe = true;
+  clearTimeout(online.retryTimer);
+  clearTimeout(online.joinTimeout);
+  if (online.role === "host") {
+    if (online.conn && online.conn.open) {
+      try { online.conn.send({ type: "closed", message: "房主已离开房间" }); } catch (e) {}
+    }
+  } else if (online.role === "guest") {
+    if (online.conn && online.conn.open) {
+      try { online.conn.send({ type: "leave" }); } catch (e) {}
+    }
+  }
+  destroyPeer();
+  online.room = null;
+  online.joining = false;
+  online.role = null;
+  online.code = null;
+  online.myId = null;
+  online.lastCurrentKey = null;
   clearOnlineSession();
   closeOnline();
 }
 
+/* ---------------- 界面渲染 ---------------- */
 function renderOnline() {
   if (!online.active) return;
   const lobby = document.getElementById("online-lobby");
   const wait = document.getElementById("online-wait");
   const roomEl = document.getElementById("online-room");
   const room = online.room;
+
   if (!room) {
+    if (online.role === "guest" && online.joining) {
+      lobby.classList.add("hidden");
+      wait.classList.remove("hidden");
+      roomEl.classList.add("hidden");
+      document.getElementById("waitCode").innerText = online.code || "------";
+      document.getElementById("waitStatus").innerText = online.statusText || "正在连接房主…";
+      return;
+    }
     lobby.classList.remove("hidden");
     wait.classList.add("hidden");
     roomEl.classList.add("hidden");
     return;
   }
+
   if (room.status !== "playing") {
     lobby.classList.add("hidden");
     wait.classList.remove("hidden");
     roomEl.classList.add("hidden");
     document.getElementById("waitCode").innerText = room.code;
-    const p = room.players.find(x => x.id === online.playerId);
-    document.getElementById("waitStatus").innerText = p && p.online ? "已连接，等待对方加入…" : "正在重连…";
+    if (online.role === "host") {
+      document.getElementById("waitStatus").innerText = online.statusText || "已连接，等待对方加入…";
+    }
     return;
   }
+
   lobby.classList.add("hidden");
   wait.classList.add("hidden");
   roomEl.classList.remove("hidden");
 
-  const me = room.players.find(p => p.id === online.playerId);
-  const other = room.players.find(p => p.id !== online.playerId);
-  const isTurn = room.turnId === online.playerId;
+  const other = room.players.find(p => p.id !== online.myId);
+  const isTurn = room.turnId === online.myId;
   const turnPlayer = room.players.find(p => p.id === room.turnId) || room.players[0];
 
   document.getElementById("roomCodeInline").innerText = room.code;
@@ -2432,7 +2848,7 @@ function renderOnline() {
   document.getElementById("onPlayers").innerHTML = room.players.map(p => {
     const cls = ["op-chip"];
     if (p.id === room.turnId) cls.push("active");
-    if (p.id === online.playerId) cls.push("me");
+    if (p.id === online.myId) cls.push("me");
     if (!p.online) cls.push("offline");
     if (p.gender === "boy") cls.push("boy-av");
     const sub = p.gender === "girl" ? "女生" : "男生";
@@ -2510,6 +2926,7 @@ function renderOnline() {
   logBox.scrollTop = logBox.scrollHeight;
 }
 
+/* ---------------- 抽题逻辑 ---------------- */
 function onlineRemain(gender, type) {
   const room = online.room;
   if (!room) return 0;
@@ -2573,11 +2990,11 @@ function shakeRollBtn(id) {
 function onlineRoll() {
   const room = online.room;
   if (!room || room.status !== "playing") return;
-  if (room.turnId !== online.playerId) {
+  if (room.turnId !== online.myId) {
     showTip("还没轮到你，等对方抽完再掷骰子");
     return;
   }
-  const me = room.players.find(p => p.id === online.playerId);
+  const me = room.players.find(p => p.id === online.myId);
   if (!me) return;
   if (onlineRemain(me.gender, "truth") === 0 && onlineRemain(me.gender, "dare") === 0) {
     showTip("当前尺度下的题目已经抽完，可以调高今晚尺度或清空记录");
@@ -2589,13 +3006,13 @@ function onlineRoll() {
     showTip("当前尺度下的题目已经抽完，可以调高今晚尺度或清空记录");
     return;
   }
-  if (sendOnline({ type: "draw", qtype: type, pick })) shakeRollBtn("oRollBtn");
+  if (sendToHost({ type: "draw", qtype: type, pick })) shakeRollBtn("oRollBtn");
 }
 
 function onlineReroll() {
   const room = online.room;
   if (!room || room.status !== "playing") return;
-  if (room.turnId !== online.playerId) {
+  if (room.turnId !== online.myId) {
     showTip("只有抽题的人可以重抽");
     return;
   }
@@ -2603,7 +3020,7 @@ function onlineReroll() {
     showTip("当前没有可重抽的题目");
     return;
   }
-  const me = room.players.find(p => p.id === online.playerId);
+  const me = room.players.find(p => p.id === online.myId);
   const cur = room.current;
   const other = t => (t === "truth" ? "dare" : "truth");
   const excludeOf = t => (t === cur.type ? cur.pick : null);
@@ -2628,13 +3045,13 @@ function onlineReroll() {
     showTip("当前尺度下没有可重抽的题目了");
     return;
   }
-  if (sendOnline({ type: "reroll", qtype: type, pick })) shakeRollBtn("oRollBtn");
+  if (sendToHost({ type: "reroll", qtype: type, pick })) shakeRollBtn("oRollBtn");
 }
 
 function onlineSkip() {
   const room = online.room;
   if (!room || room.status !== "playing") return;
-  if (room.turnId !== online.playerId) {
+  if (room.turnId !== online.myId) {
     showTip("只有抽题的人可以跳过");
     return;
   }
@@ -2642,29 +3059,29 @@ function onlineSkip() {
     showTip("当前没有可跳过的题目");
     return;
   }
-  sendOnline({ type: "skip" });
+  sendToHost({ type: "skip" });
 }
 
 function onlinePass() {
   const room = online.room;
   if (!room || room.status !== "playing") return;
-  if (room.turnId !== online.playerId) {
+  if (room.turnId !== online.myId) {
     showTip("只有抽题的人可以切换轮次");
     return;
   }
-  const other = room.players.find(p => p.id !== online.playerId);
+  const other = room.players.find(p => p.id !== online.myId);
   if (other && !other.online) {
     showTip("对方暂时离线，等 TA 回来再切换轮次");
     return;
   }
-  sendOnline({ type: "pass" });
+  sendToHost({ type: "pass" });
 }
 
 function onlineResetGame() {
   const room = online.room;
   if (!room || room.status !== "playing") return;
   if (!confirm("确定清空这一局的全部记录吗？")) return;
-  sendOnline({ type: "resetGame" });
+  sendToHost({ type: "resetGame" });
 }
 
 function onlineSetScale(v) {
@@ -2675,10 +3092,15 @@ function onlineSetScale(v) {
     renderOnline();
     return;
   }
-  room.scale = v;
-  renderOnline();
-  if (online.ws && online.ws.readyState === 1) {
-    online.ws.send(JSON.stringify({ type: "scale", value: v }));
+  if (online.role === "host") {
+    const err = hostApplyAction(online.myId, { type: "scale", value: v });
+    if (err) showTip(err);
+  } else {
+    room.scale = v;
+    renderOnline();
+    if (online.conn && online.conn.open) {
+      try { online.conn.send({ type: "scale", value: v }); } catch (e) {}
+    }
   }
 }
 
@@ -2686,6 +3108,7 @@ function onOnlineScaleInput(val) {
   onlineSetScale(val);
 }
 
+/* ---------------- 复制 ---------------- */
 function copyText(text, onDone) {
   const fallback = () => {
     try {
@@ -2735,49 +3158,50 @@ function onlineCopyQuestion() {
   });
 }
 
-async function tryResumeOnlineSession() {
+/* ---------------- 断线/刷新恢复 ---------------- */
+function tryResumeOnlineSession() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(ONLINE_SESSION_KEY) || "null"); } catch (e) {}
-  if (!saved || !saved.code || !saved.playerId || !saved.token) return;
-  if (!canUseOnline()) return;
+  if (!saved || !saved.code || !saved.role) return;
+  if (!canUseOnline() || typeof Peer === "undefined") return;
+
   online.active = true;
+  online.role = saved.role;
   online.code = saved.code;
-  online.playerId = saved.playerId;
-  online.token = saved.token;
+  online.myId = saved.playerId || randomId();
+  online.myName = saved.name || "小鹿";
+  online.myGender = saved.gender === "boy" ? "boy" : "girl";
+  online.closedByMe = false;
+  online.lastCurrentKey = null;
+  online.statusText = "";
   document.getElementById("page-gender").classList.add("hidden");
   document.getElementById("page-game").classList.add("hidden");
   document.getElementById("page-online").classList.remove("hidden");
   document.body.classList.add("gender-mode");
-  document.getElementById("online-lobby").classList.add("hidden");
-  document.getElementById("online-wait").classList.remove("hidden");
-  document.getElementById("waitCode").innerText = saved.code;
-  document.getElementById("waitStatus").innerText = "正在恢复房间连接…";
-  try {
-    const ws = await connectOnline();
-    ws.send(JSON.stringify({ type: "rejoin", code: saved.code, playerId: saved.playerId, token: saved.token }));
-  } catch (e) {
-    online.active = false;
-    clearOnlineSession();
-    document.getElementById("page-online").classList.add("hidden");
-    renderPage();
-    return;
-  }
-  setTimeout(() => {
-    if (online.active && !online.room) {
-      online.active = false;
-      online.manualClose = true;
-      clearOnlineSession();
-      if (online.ws) {
-        try { online.ws.close(); } catch (e) {}
-      }
-      online.ws = null;
-      online.code = null;
-      online.playerId = null;
-      online.token = null;
-      document.getElementById("page-online").classList.add("hidden");
-      renderPage();
+
+  if (saved.role === "host") {
+    let snap = null;
+    try { snap = JSON.parse(localStorage.getItem(ONLINE_HOST_KEY) || "null"); } catch (e) {}
+    if (snap && snap.code === saved.code && Array.isArray(snap.players) && snap.players.length) {
+      online.room = snap;
+      if (online.room.players[0]) online.myId = online.room.players[0].id;
+      online.room.players.forEach(p => { p.online = p.id === online.myId; });
+    } else {
+      online.room = freshRoom(saved.code, { id: online.myId, name: online.myName, gender: online.myGender });
     }
-  }, 2500);
+    online.resuming = false;
+    online.joining = false;
+    saveOnlineSession();
+    saveHostSnapshot();
+    startHostPeer();
+    renderOnline();
+  } else {
+    online.resuming = true;
+    online.joining = true;
+    online.room = null;
+    online.retryCount = 0;
+    startGuestPeer(true);
+  }
 }
 
 load();

@@ -452,6 +452,7 @@ const server = http.createServer((req, res) => {
   const extra = {
     "/manifest.webmanifest": ["manifest.webmanifest", "application/manifest+json; charset=utf-8"],
     "/sw.js": ["sw.js", "application/javascript; charset=utf-8"],
+    "/peerjs.min.js": ["peerjs.min.js", "application/javascript; charset=utf-8"],
     "/icon-192.png": ["icon-192.png", "image/png"],
     "/icon-512.png": ["icon-512.png", "image/png"],
     "/apple-touch-icon.png": ["apple-touch-icon.png", "image/png"]
