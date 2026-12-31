@@ -298,6 +298,20 @@ body.gender-mode .header-title{opacity:0;}
 .btn-reply{padding:10px 16px;font-size:13px;flex:none;background:linear-gradient(135deg,#ff7fb0,#c084fc);color:#fff;border:none;box-shadow:0 8px 16px rgba(255,120,170,.28);}
 .btn-vote{width:100%;margin-top:10px;padding:10px;font-size:13px;border-color:rgba(255,111,156,.5);color:#c2417a;}
 .btn-vote.voted{background:linear-gradient(135deg,#ff8fb8,#c084fc);border-color:transparent;color:#fff;}
+.modal{max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.custom-bank{margin-top:14px;padding:12px;border-radius:18px;background:rgba(255,255,255,.72);border:1px solid rgba(255,150,195,.35);}
+.custom-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;}
+.custom-count{flex:none;font-size:12px;color:#c2417a;background:rgba(255,150,195,.16);padding:4px 9px;border-radius:999px;}
+.custom-row{display:flex;gap:6px;}
+.custom-row select{flex:1;min-width:0;padding:9px 6px;font-size:12px;margin:4px 0 8px;border-radius:12px;}
+.custom-bank textarea{min-height:62px;font-size:13px;margin:4px 0 8px;}
+.custom-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.custom-actions .btn{flex:1;min-width:84px;padding:9px 8px;font-size:12px;white-space:nowrap;}
+.custom-upload-btn{position:relative;overflow:hidden;cursor:pointer;}
+.custom-upload-btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0;}
+.custom-tip{font-size:11px;line-height:1.5;color:#a2748c;margin-top:8px;}
+#customList{max-height:150px;overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px;}
+#customList .custom-empty{font-size:12px;color:#b08a9c;text-align:center;padding:8px 0;}
 </style>
 </head>
 <body>
@@ -654,7 +668,43 @@ body.gender-mode .header-title{opacity:0;}
         <div><div class="switch-name">震动</div><div class="switch-desc">抽题时轻微震动反馈</div></div>
         <label class="toggle"><input type="checkbox" id="vibSwitch" onchange="saveSetting()"><span class="toggle-track"></span></label>
       </div>
-      <p class="app-version">Mist · 完整版 v2 · 统一题库</p>
+      <div class="custom-bank">
+        <div class="custom-head">
+          <div>
+            <div class="switch-name">自定义题库</div>
+            <div class="switch-desc">手动添加或上传文件，区分男女，联机双方都可抽到</div>
+          </div>
+          <span class="custom-count" id="customCount">0 道</span>
+        </div>
+        <div class="custom-row">
+          <select id="customGenderSel" aria-label="自定义题目性别" onchange="renderCustomBank()">
+            <option value="girl">女生题</option>
+            <option value="boy">男生题</option>
+          </select>
+          <select id="customTypeSel" aria-label="自定义题目类型" onchange="renderCustomBank()">
+            <option value="truth">真心话</option>
+            <option value="dare">大冒险</option>
+          </select>
+          <select id="customLevelSel" aria-label="自定义题目强度">
+            <option value="1">轻度</option>
+            <option value="2" selected>心动</option>
+            <option value="3">热辣</option>
+            <option value="4">极限</option>
+          </select>
+        </div>
+        <textarea id="customInput" placeholder="输入题目，一行一道，可一次添加多道"></textarea>
+        <div class="custom-actions">
+          <button class="btn" type="button" onclick="addCustomQuestions()">添加</button>
+          <label class="btn btn-outline custom-upload-btn">
+            上传文件
+            <input type="file" id="customFileInput" accept=".txt,.json,.csv,text/plain,application/json" onchange="uploadCustomFile(event)">
+          </label>
+          <button class="btn btn-outline" type="button" onclick="clearCustomQuestions()">清空当前</button>
+        </div>
+        <div class="custom-tip">TXT：每行一题，或「题目|女生|真心话|2」；JSON：字符串数组或含 q/gender/type/level 的对象数组；CSV：题目,性别,类型,强度。</div>
+        <div id="customList"></div>
+      </div>
+      <p class="app-version">Mist · 完整版 v3 · 统一题库 + 自定义题库</p>
       <button class="btn" style="margin-top:14px;width:100%;" onclick="closeSetting()">关闭</button>
     </div>
   </div>
@@ -1820,7 +1870,8 @@ let state = {
   recent: [],
   pool: DEFAULT_MERGED.pool,
   levels: DEFAULT_MERGED.levels,
-  poolVersion: POOL_VERSION
+  poolVersion: POOL_VERSION,
+  custom: { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } }
 };
 
 let currentPick = null;
@@ -1878,6 +1929,7 @@ function load() {
           state.used = merged;
         }
       }
+      if (parsed.custom) state.custom = normalizeCustom(parsed.custom);
     }
   } catch (e) {}
 }
@@ -1931,15 +1983,63 @@ function renderPage() {
   document.getElementById("vibSwitch").checked = state.setting.vib;
 }
 
-function countRemain(type) {
-  const pool = state.pool[state.gender][type];
-  const lvs = state.levels[state.gender][type];
-  const used = state.used[type];
-  let n = 0;
-  for (let i = 0; i < pool.length; i++) {
-    if (lvs[i] <= state.scale && !used.includes(pool[i])) n++;
+function ensureCustom() {
+  if (!state.custom || typeof state.custom !== "object") {
+    state.custom = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
   }
-  return n;
+  ["girl", "boy"].forEach(g => {
+    if (!state.custom[g] || typeof state.custom[g] !== "object") state.custom[g] = {};
+    ["truth", "dare"].forEach(t => {
+      if (!Array.isArray(state.custom[g][t])) state.custom[g][t] = [];
+    });
+  });
+}
+
+function normalizeCustom(raw) {
+  const out = { girl: { truth: [], dare: [] }, boy: { truth: [], dare: [] } };
+  if (!raw || typeof raw !== "object") return out;
+  ["girl", "boy"].forEach(g => {
+    ["truth", "dare"].forEach(t => {
+      const arr = raw[g] && Array.isArray(raw[g][t]) ? raw[g][t] : [];
+      const seen = new Set();
+      arr.forEach(item => {
+        let q = "";
+        let lv = 2;
+        if (typeof item === "string") {
+          q = item;
+        } else if (item && typeof item === "object") {
+          q = item.q ?? item.text ?? item.question ?? "";
+          lv = Number(item.lv ?? item.level) || 2;
+        }
+        q = String(q || "").trim().slice(0, 500);
+        lv = Math.max(1, Math.min(4, Math.round(lv)));
+        if (!q || seen.has(q)) return;
+        seen.add(q);
+        out[g][t].push({ q, lv });
+      });
+    });
+  });
+  return out;
+}
+
+function getPoolEntries(g, t) {
+  ensureCustom();
+  const pool = (state.pool[g] && state.pool[g][t]) || [];
+  const lvs = (state.levels[g] && state.levels[g][t]) || [];
+  const out = pool.map((q, i) => ({ q, lv: lvs[i] || 2 }));
+  const seen = new Set(pool);
+  state.custom[g][t].forEach(item => {
+    if (!seen.has(item.q)) {
+      seen.add(item.q);
+      out.push({ q: item.q, lv: item.lv || 2 });
+    }
+  });
+  return out;
+}
+
+function countRemain(type) {
+  const used = state.used[type];
+  return getPoolEntries(state.gender, type).filter(e => e.lv <= state.scale && !used.includes(e.q)).length;
 }
 
 function renderRestCount() {
@@ -2022,15 +2122,13 @@ function rollDice() {
     return;
   }
   const type = chooseType();
-  const pool = state.pool[state.gender][type];
-  const lvs = state.levels[state.gender][type];
   const used = state.used[type];
-  const rest = pool.filter((q, i) => lvs[i] <= state.scale && !used.includes(q));
+  const rest = getPoolEntries(state.gender, type).filter(e => e.lv <= state.scale && !used.includes(e.q));
   if (rest.length === 0) {
     showTip("当前尺度下的题目已经抽完，可以重置本轮或调高今晚尺度");
     return;
   }
-  const pick = rest[Math.floor(Math.random() * rest.length)];
+  const pick = rest[Math.floor(Math.random() * rest.length)].q;
   currentPick = pick;
   currentType = type;
   state.used[type].push(pick);
@@ -2267,7 +2365,253 @@ function exportPool() {
   navigator.clipboard.writeText(list.join("\n")).then(() => showTip("已复制到剪贴板"));
 }
 
+/* ---------------- 自定义题库 ---------------- */
+function customTotalCount() {
+  ensureCustom();
+  let n = 0;
+  ["girl", "boy"].forEach(g => ["truth", "dare"].forEach(t => { n += state.custom[g][t].length; }));
+  return n;
+}
+
+function parseCustomGender(v, fallback) {
+  const s = String(v ?? "").trim().toLowerCase();
+  if (/^(girl|女|女生|f|female)$/.test(s)) return "girl";
+  if (/^(boy|男|男生|m|male)$/.test(s)) return "boy";
+  return fallback;
+}
+function parseCustomType(v, fallback) {
+  const s = String(v ?? "").trim().toLowerCase();
+  if (/^(truth|真心话|t)$/.test(s)) return "truth";
+  if (/^(dare|大冒险|d)$/.test(s)) return "dare";
+  return fallback;
+}
+function parseCustomLevel(v, fallback) {
+  const s = String(v ?? "").trim();
+  const map = { "轻度": 1, "心动": 2, "热辣": 3, "极限": 4 };
+  if (map[s]) return map[s];
+  const n = Number(s);
+  return n >= 1 && n <= 4 ? Math.round(n) : fallback;
+}
+
+function importCustomItems(items) {
+  ensureCustom();
+  let added = 0, skipped = 0, first = null;
+  const LIMIT = 2000;
+  if (!Array.isArray(items)) return { added, skipped, first };
+  for (const raw of items) {
+    if (!raw) { skipped++; continue; }
+    const g = raw.g === "boy" ? "boy" : "girl";
+    const t = raw.t === "dare" ? "dare" : "truth";
+    const lv = Math.max(1, Math.min(4, Number(raw.lv) || 2));
+    let q = String(raw.q ?? "").trim().slice(0, 500);
+    q = q.replace(/^\d+\s*[.、)）]\s*/, "").trim();
+    if (!q) { skipped++; continue; }
+    const def = (DEFAULT_MERGED.pool[g] && DEFAULT_MERGED.pool[g][t]) || [];
+    const mine = state.custom[g][t];
+    if (def.includes(q) || mine.some(i => i.q === q) || customTotalCount() >= LIMIT) {
+      skipped++;
+      continue;
+    }
+    mine.push({ q, lv });
+    added++;
+    if (!first) first = { g, t };
+  }
+  if (added) { save(); syncCustomToRoom(); }
+  return { added, skipped, first };
+}
+
+function parseCustomFile(content, filename) {
+  const gSel = document.getElementById("customGenderSel").value;
+  const tSel = document.getElementById("customTypeSel").value;
+  const lSel = Number(document.getElementById("customLevelSel").value) || 2;
+  const items = [];
+  const trimmed = String(content || "").replace(/^\uFEFF/, "").trim();
+  if (!trimmed) return items;
+  const tryJson = /\.json$/i.test(filename) || trimmed.startsWith("[") || (trimmed.startsWith("{") && trimmed.endsWith("}"));
+  if (tryJson) {
+    let data;
+    try { data = JSON.parse(trimmed); } catch (e) { throw new Error("JSON 格式有误"); }
+    const arr = Array.isArray(data) ? data : (data && Array.isArray(data.questions) ? data.questions : []);
+    arr.forEach(item => {
+      if (typeof item === "string") { items.push({ q: item, g: gSel, t: tSel, lv: lSel }); return; }
+      if (!item || typeof item !== "object") return;
+      items.push({
+        q: item.q ?? item.question ?? item.text ?? item.content ?? "",
+        g: parseCustomGender(item.gender ?? item.sex ?? item["性别"], gSel),
+        t: parseCustomType(item.type ?? item.category ?? item["类型"], tSel),
+        lv: parseCustomLevel(item.level ?? item.lv ?? item["强度"], lSel)
+      });
+    });
+    return items;
+  }
+  trimmed.split(/\r?\n/).forEach(line => {
+    let raw = line.trim();
+    if (!raw) return;
+    let g = gSel, t = tSel, lv = lSel;
+    const sep = raw.includes("|") ? "|" : (raw.includes(",") ? "," : null);
+    if (sep) {
+      const parts = raw.split(sep).map(s => s.trim().replace(/^"|"$/g, ""));
+      if (parts.length >= 2 && parts[1] && parseCustomGender(parts[1], "__none__") !== "__none__") {
+        raw = parts[0];
+        let idx = 1;
+        g = parseCustomGender(parts[idx], g);
+        idx++;
+        if (parts[idx] && parseCustomType(parts[idx], "__none__") !== "__none__") {
+          t = parseCustomType(parts[idx], t);
+          idx++;
+        } else if (parts[idx]) {
+          lv = parseCustomLevel(parts[idx], lv);
+          idx++;
+        }
+        if (parts[idx]) lv = parseCustomLevel(parts[idx], lv);
+      }
+    }
+    items.push({ q: raw, g, t, lv });
+  });
+  return items;
+}
+
+function uploadCustomFile(ev) {
+  const input = ev.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    showTip("文件太大啦，请控制在 2MB 以内");
+    input.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const items = parseCustomFile(String(reader.result || ""), file.name);
+      if (!items.length) {
+        showTip("没有识别到可导入的题目");
+        input.value = "";
+        return;
+      }
+      const res = importCustomItems(items);
+      if (res.first) {
+        document.getElementById("customGenderSel").value = res.first.g;
+        document.getElementById("customTypeSel").value = res.first.t;
+      }
+      renderCustomBank();
+      if (res.added) {
+        showTip(`已从文件导入 ${res.added} 道题${res.skipped ? "，跳过 " + res.skipped + " 道重复或无效" : ""}`);
+      } else {
+        showTip("文件里的题目都已存在或无效，没有新增");
+      }
+    } catch (e) {
+      showTip("文件解析失败：" + (e && e.message ? e.message : "格式有误"));
+    }
+    input.value = "";
+  };
+  reader.onerror = () => {
+    showTip("读取文件失败，请重试");
+    input.value = "";
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function addCustomQuestions() {
+  const g = document.getElementById("customGenderSel").value;
+  const t = document.getElementById("customTypeSel").value;
+  const lv = Number(document.getElementById("customLevelSel").value) || 2;
+  const raw = document.getElementById("customInput").value || "";
+  const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) {
+    showTip("先输入题目内容，一行一道");
+    return;
+  }
+  const res = importCustomItems(lines.map(q => ({ q, g, t, lv })));
+  if (res.added) document.getElementById("customInput").value = "";
+  renderCustomBank();
+  if (res.added && res.skipped) showTip(`已添加 ${res.added} 道，跳过 ${res.skipped} 道重复或无效题目`);
+  else if (res.added) showTip(`已添加 ${res.added} 道自定义题目`);
+  else showTip("题目已存在或无效，没有新增");
+}
+
+function renderCustomBank() {
+  ensureCustom();
+  const gEl = document.getElementById("customGenderSel");
+  const tEl = document.getElementById("customTypeSel");
+  const countEl = document.getElementById("customCount");
+  const box = document.getElementById("customList");
+  if (!gEl || !tEl || !countEl || !box) return;
+  countEl.innerText = customTotalCount() + " 道";
+  const g = gEl.value === "boy" ? "boy" : "girl";
+  const t = tEl.value === "dare" ? "dare" : "truth";
+  const arr = state.custom[g][t];
+  box.innerHTML = "";
+  if (!arr.length) {
+    const empty = document.createElement("div");
+    empty.className = "custom-empty";
+    empty.innerText = "这个分类还没有自定义题目";
+    box.appendChild(empty);
+    return;
+  }
+  arr.forEach((item, i) => {
+    const tag = document.createElement("div");
+    tag.className = "tag";
+    const span = document.createElement("span");
+    span.innerText = item.q;
+    const badge = document.createElement("button");
+    badge.type = "button";
+    badge.className = "tag-lv lv-" + (item.lv || 2);
+    badge.innerText = scaleInfo(item.lv || 2).name;
+    badge.title = "点击切换题目强度";
+    badge.onclick = () => cycleCustomLevel(g, t, i);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.innerText = "×";
+    btn.onclick = () => delCustomQuestion(g, t, i);
+    tag.append(span, badge, btn);
+    box.appendChild(tag);
+  });
+}
+
+function cycleCustomLevel(g, t, i) {
+  ensureCustom();
+  const item = state.custom[g][t][i];
+  if (!item) return;
+  item.lv = ((item.lv || 2) % 4) + 1;
+  save();
+  syncCustomToRoom();
+  renderCustomBank();
+}
+
+function delCustomQuestion(g, t, i) {
+  ensureCustom();
+  const item = state.custom[g][t][i];
+  if (!item) return;
+  const preview = item.q.length > 24 ? item.q.slice(0, 24) + "…" : item.q;
+  if (!confirm(`确定删除这道自定义题目吗？\n${preview}`)) return;
+  state.custom[g][t].splice(i, 1);
+  save();
+  syncCustomToRoom();
+  renderCustomBank();
+}
+
+function clearCustomQuestions() {
+  ensureCustom();
+  const gEl = document.getElementById("customGenderSel");
+  const tEl = document.getElementById("customTypeSel");
+  const g = gEl.value === "boy" ? "boy" : "girl";
+  const t = tEl.value === "dare" ? "dare" : "truth";
+  if (!state.custom[g][t].length) {
+    showTip("当前分类没有自定义题目");
+    return;
+  }
+  const gName = g === "girl" ? "女生" : "男生";
+  const tName = t === "truth" ? "真心话" : "大冒险";
+  if (!confirm(`确定清空「${gName} · ${tName}」的自定义题目吗？`)) return;
+  state.custom[g][t] = [];
+  save();
+  syncCustomToRoom();
+  renderCustomBank();
+}
+
 function openSetting() {
+  renderCustomBank();
   document.getElementById("settingModal").classList.remove("hidden");
 }
 function closeSetting() {
@@ -2537,7 +2881,8 @@ function freshRoom(code, hostPlayer) {
     used: { truth: [], dare: [] },
     recent: [],
     current: null,
-    log: []
+    log: [],
+    custom: normalizeCustom(typeof state !== "undefined" ? state.custom : null)
   };
 }
 
@@ -2700,6 +3045,7 @@ function handleHostMessage(conn, msg) {
       return;
     }
     room.status = "playing";
+    mergeRoomCustom(msg.custom);
     broadcastState();
     return;
   }
@@ -2711,6 +3057,12 @@ function handleHostMessage(conn, msg) {
   if (msg.type === "leave") {
     try { conn.close(); } catch (e) {}
     hostResetToWaiting("对方已退出，等待新伙伴加入…");
+    return;
+  }
+
+  if (msg.type === "custom") {
+    mergeRoomCustom(msg.custom);
+    broadcastState();
     return;
   }
 
@@ -2905,7 +3257,7 @@ function connectToHostPeer(peer) {
   online.conn = conn;
   conn.on("open", () => {
     if (online.conn !== conn) return;
-    conn.send({ type: "hello", playerId: online.myId, name: online.myName, gender: online.myGender });
+    conn.send({ type: "hello", playerId: online.myId, name: online.myName, gender: online.myGender, custom: normalizeCustom(state.custom) });
   });
   conn.on("data", data => {
     if (online.conn !== conn) return;
@@ -3209,41 +3561,76 @@ function renderDiscuss(cur) {
 }
 
 /* ---------------- 抽题逻辑 ---------------- */
+function syncCustomToRoom() {
+  if (typeof online === "undefined" || !online.active || !online.room) return;
+  if (online.role === "host") {
+    mergeRoomCustom(state.custom);
+    broadcastState();
+  } else if (online.role === "guest" && online.conn && online.conn.open) {
+    sendToConn(online.conn, { type: "custom", custom: normalizeCustom(state.custom) });
+  }
+}
+
+function mergeRoomCustom(incoming) {
+  const room = online.room;
+  if (!room) return;
+  const src = normalizeCustom(incoming);
+  const cur = normalizeCustom(room.custom);
+  ["girl", "boy"].forEach(g => {
+    ["truth", "dare"].forEach(t => {
+      const seen = new Set(cur[g][t].map(i => i.q));
+      src[g][t].forEach(item => {
+        if (!seen.has(item.q)) {
+          seen.add(item.q);
+          cur[g][t].push(item);
+        }
+      });
+      cur[g][t] = cur[g][t].slice(0, 1000);
+    });
+  });
+  room.custom = cur;
+}
+
+function onlineEntries(gender, type) {
+  const pool = (DEFAULT_MERGED.pool[gender] && DEFAULT_MERGED.pool[gender][type]) || [];
+  const lvs = (DEFAULT_MERGED.levels[gender] && DEFAULT_MERGED.levels[gender][type]) || [];
+  const out = pool.map((q, i) => ({ q, lv: lvs[i] || 2 }));
+  const seen = new Set(pool);
+  const room = online.room;
+  const custom = room && room.custom && room.custom[gender] && room.custom[gender][type];
+  if (Array.isArray(custom)) {
+    custom.forEach(item => {
+      const q = item && item.q;
+      const lv = Number(item && item.lv) || 2;
+      if (!q || seen.has(q)) return;
+      seen.add(q);
+      out.push({ q, lv: Math.max(1, Math.min(4, Math.round(lv))) });
+    });
+  }
+  return out;
+}
+
 function onlineRemain(gender, type) {
   const room = online.room;
   if (!room) return 0;
-  const pool = DEFAULT_MERGED.pool[gender][type];
-  const lvs = DEFAULT_MERGED.levels[gender][type];
   const used = room.used[type] || [];
-  let n = 0;
-  for (let i = 0; i < pool.length; i++) {
-    if (lvs[i] <= room.scale && !used.includes(pool[i])) n++;
-  }
-  return n;
+  return onlineEntries(gender, type).filter(e => e.lv <= room.scale && !used.includes(e.q)).length;
 }
 
 function onlinePick(gender, type, exclude) {
   const room = online.room;
-  const pool = DEFAULT_MERGED.pool[gender][type];
-  const lvs = DEFAULT_MERGED.levels[gender][type];
   const used = room.used[type] || [];
-  const rest = pool.filter((q, i) => lvs[i] <= room.scale && !used.includes(q) && q !== exclude);
+  const rest = onlineEntries(gender, type).filter(e => e.lv <= room.scale && !used.includes(e.q) && e.q !== exclude);
   if (!rest.length) return null;
-  return rest[Math.floor(Math.random() * rest.length)];
+  return rest[Math.floor(Math.random() * rest.length)].q;
 }
 
 function onlineChooseType(gender, exclude) {
   const room = online.room;
   const other = t => (t === "truth" ? "dare" : "truth");
   const remain = t => {
-    const pool = DEFAULT_MERGED.pool[gender][t];
-    const lvs = DEFAULT_MERGED.levels[gender][t];
     const used = room.used[t] || [];
-    let n = 0;
-    for (let i = 0; i < pool.length; i++) {
-      if (lvs[i] <= room.scale && !used.includes(pool[i]) && pool[i] !== exclude) n++;
-    }
-    return n;
+    return onlineEntries(gender, t).filter(e => e.lv <= room.scale && !used.includes(e.q) && e.q !== exclude).length;
   };
   let type = Math.random() < 0.5 ? "truth" : "dare";
   const recent = room.recent || [];
@@ -3307,15 +3694,9 @@ function onlineReroll() {
   const other = t => (t === "truth" ? "dare" : "truth");
   const excludeOf = t => (t === cur.type ? cur.pick : null);
   const avail = t => {
-    const pool = DEFAULT_MERGED.pool[me.gender][t];
-    const lvs = DEFAULT_MERGED.levels[me.gender][t];
     const used = room.used[t] || [];
     const ex = excludeOf(t);
-    let n = 0;
-    for (let i = 0; i < pool.length; i++) {
-      if (lvs[i] <= room.scale && !used.includes(pool[i]) && pool[i] !== ex) n++;
-    }
-    return n;
+    return onlineEntries(me.gender, t).filter(e => e.lv <= room.scale && !used.includes(e.q) && e.q !== ex).length;
   };
   let type = Math.random() < 0.5 ? "truth" : "dare";
   if (avail(type) === 0) {
@@ -3500,6 +3881,7 @@ function tryResumeOnlineSession() {
       online.room = snap;
       if (online.room.players[0]) online.myId = online.room.players[0].id;
       online.room.players.forEach(p => { p.online = p.id === online.myId; });
+      mergeRoomCustom(state.custom);
     } else {
       online.room = freshRoom(saved.code, { id: online.myId, name: online.myName, gender: online.myGender });
     }
